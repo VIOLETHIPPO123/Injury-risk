@@ -1,6 +1,5 @@
+import { API_BASE_URL } from "./apiBaseUrl";
 import { clearSession, loadSession } from "./session";
-
-export const API_BASE_URL = "http://localhost:8080";
 
 // Thrown when the backend turns a request away for having no token or a bad or expired one.
 // By then the user has been signed out and sent to sign-in, so callers should not show it.

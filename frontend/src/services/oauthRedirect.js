@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./apiFetch";
+import { API_BASE_URL } from "./apiBaseUrl";
 import { saveSession } from "./session";
 
 // The view to show after Google sign-in. The browser leaves the app and comes back with a fresh

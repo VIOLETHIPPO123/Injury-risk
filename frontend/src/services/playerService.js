@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8080";
+import { API_BASE_URL } from "./apiBaseUrl";
 
 // Fetches every player from the Spring Boot GET /players endpoint.
 export async function getPlayers() {

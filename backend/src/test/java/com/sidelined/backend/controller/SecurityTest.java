@@ -101,6 +101,7 @@ class SecurityTest {
 
         mvc.perform(get("/players")).andExpect(status().isOk());
         mvc.perform(get("/teams")).andExpect(status().isOk());
+        mvc.perform(get("/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ok"));
         mvc.perform(get("/roster/formats")).andExpect(status().isOk());
         mvc.perform(get("/players/" + playerId + "/injuries")).andExpect(status().isOk());
         mvc.perform(get("/players/" + playerId + "/workload")).andExpect(status().isOk());

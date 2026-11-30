@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:8080";
+import { API_BASE_URL } from "./apiBaseUrl";
 
 // Fetches a player's games from GET /players/{id}/workload: [{ playerId, week, snaps }] in
 // week order. A bye week has no entry.
