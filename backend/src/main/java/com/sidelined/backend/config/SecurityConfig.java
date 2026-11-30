@@ -1,6 +1,7 @@
 package com.sidelined.backend.config;
 
 import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,7 +31,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET,
                     "/players", "/players/*/injuries", "/players/*/workload",
-                    "/teams", "/roster/formats", "/auth/google").permitAll()
+                    "/teams", "/roster/formats", "/auth/google", "/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/signup", "/auth/signin").permitAll()
                 // Lets error responses (e.g. a 400 for a bad path variable) through unchanged
                 // instead of turning them into 401s.
@@ -42,10 +43,11 @@ public class SecurityConfig {
 
     // Moved here from the old CorsConfig, so CORS is applied before the token check: the browser's
     // preflight request carries no token. Authorization is allowed so the frontend can send it.
+    // Only the frontend's own address (FRONTEND_URL) may call the API from a browser.
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(@Value("${app.frontend-url}") String frontendUrl) {
         CorsConfiguration cors = new CorsConfiguration();
-        cors.setAllowedOrigins(List.of("http://localhost:5173"));
+        cors.setAllowedOrigins(List.of(frontendUrl));
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 

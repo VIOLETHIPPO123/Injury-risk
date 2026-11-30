@@ -1,4 +1,5 @@
-import { API_BASE_URL, apiFetch } from "./apiFetch";
+import { API_BASE_URL } from "./apiBaseUrl";
+import { apiFetch } from "./apiFetch";
 import { saveSession } from "./session";
 
 // Sign-up and sign-in go to our backend's /auth endpoints, which forward to Supabase. The

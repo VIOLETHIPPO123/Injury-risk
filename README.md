@@ -1,28 +1,105 @@
 # SIDELINED
 
-## Backend setup: database environment variables
+## Run locally against the dev database
 
-The backend connects to the team's Supabase PostgreSQL database. The connection details are
-never committed: they come from three environment variables.
+**Never point a local `.env` at production.** Starting the backend changes the database it connects to: Hibernate
+updates the tables, and the nflverse jobs write to them. Production's values are set only in Render; locally, use
+the team's **dev Supabase project** or a Postgres on your own computer.
 
-| Variable | What it is |
-|---|---|
-| `DB_URL` | JDBC URL, e.g. `jdbc:postgresql://<host>:5432/postgres?sslmode=require` |
-| `DB_USERNAME` | Database user |
-| `DB_PASSWORD` | Database password |
+1. Copy the example file and fill it in:
 
-Get the values from the team privately (not over a public channel), then either:
+   ```bash
+   cd backend
+   cp .env.example .env
+   ```
 
-- **Use a `.env` file (easiest):** copy `backend/.env.example` to `backend/.env` and fill it in.
-  The backend reads `backend/.env` when you run it from the `backend` folder. `.env` is gitignored, so it
-  never gets committed.
-- **Or export them in your shell** before running. Real environment variables take precedence over `.env`.
+   - **Dev Supabase project:** get its values from the team privately (not over a public channel).
+   - **Local Postgres:** start one with Docker, then use the values below. Sign-in still needs the dev Supabase
+     project's `SUPABASE_URL` and `SUPABASE_ANON_KEY`; everything else works with the placeholders.
+
+     ```bash
+     docker network create sidelined
+     docker run -d --name sidelined-db --network sidelined -p 127.0.0.1:5432:5432 \
+       -e POSTGRES_PASSWORD=postgres postgres:17
+     ```
+
+     ```
+     DB_URL=jdbc:postgresql://localhost:5432/postgres
+     DB_USERNAME=postgres
+     DB_PASSWORD=postgres
+     SUPABASE_URL=https://example.supabase.co
+     SUPABASE_ANON_KEY=placeholder
+     ```
+
+2. Start the backend from the `backend` folder, which is where it looks for `.env`. It runs at
+   http://localhost:8080; http://localhost:8080/health answers `{"status":"ok"}` once it's up.
+
+   ```bash
+   ./mvnw spring-boot:run
+   ```
+
+3. In another terminal, start the frontend. It runs at http://localhost:5173.
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+`.env` is gitignored, so it never gets committed. Variables exported in your shell take precedence over it.
+
+### Environment variables
+
+| Variable | Where | Default | What it is |
+|---|---|---|---|
+| `DB_URL` | backend | required | JDBC URL, e.g. `jdbc:postgresql://<host>:5432/postgres?sslmode=require` |
+| `DB_USERNAME` | backend | required | Database user |
+| `DB_PASSWORD` | backend | required | Database password |
+| `SUPABASE_URL` | backend | required | Supabase project URL, no trailing slash |
+| `SUPABASE_ANON_KEY` | backend | required | Supabase anon public key |
+| `FRONTEND_URL` | backend | `http://localhost:5173` | The only origin CORS allows, and where Google sign-in returns to. No path or trailing slash |
+| `PORT` | backend | `8080` | Port to listen on. Render sets it |
+| `SCHEDULING_ENABLED` | backend | `true` | `false` turns every scheduled job off (below) |
+| `VITE_API_URL` | frontend | `http://localhost:8080` | The backend's address. Read when the frontend is **built**, so changing it means building again |
+
+`backend/.env.example` and `frontend/.env.example` list them too.
+
+### Pause the scheduled jobs
+
+With `SCHEDULING_ENABLED=false` (the `app.scheduling.enabled` property), no scheduled job runs, so the data stays
+fixed for the showcase. It doesn't stop an admin's **Refresh player data** button, or the startup load, which only
+ever fills tables that are empty.
+
+## Run the container
+
+`backend/Dockerfile` is what Render runs. To build and run it locally, with the settings in `backend/.env`
+(the dev database, never production) and the free tier's memory limit:
 
 ```bash
 cd backend
-cp .env.example .env   # then fill in the values
-./mvnw spring-boot:run
+docker build -t sidelined-backend .
+docker run --rm -m 512m -p 8080:8080 --env-file .env sidelined-backend
 ```
+
+With the local Postgres from above, the container has to reach it by name instead of at `localhost`:
+
+```bash
+docker run --rm -m 512m -p 8080:8080 --env-file .env --network sidelined \
+  -e DB_URL=jdbc:postgresql://sidelined-db:5432/postgres sidelined-backend
+```
+
+Then check it:
+
+```bash
+curl http://localhost:8080/health
+curl http://localhost:8080/teams
+```
+
+`/health` answers before the startup load has finished, so on an empty database `/teams` can be empty for a moment.
+The image holds no settings or secrets: `.dockerignore` keeps `.env` out, and everything comes from environment
+variables when it starts.
+
+## Database and nflverse jobs
 
 On startup Hibernate creates or updates the `teams`, `players`, `profiles`, `roster_entries`,
 `user_roster_settings`, `roster_formats` and `roster_format_slots` tables. It loads the 32 teams and the
@@ -82,7 +159,7 @@ frontend.
 2. **Supabase dashboard**:
    - Authentication → Sign In / Providers → **Google**: turn it on, paste the Client ID and Client secret, save.
    - Authentication → URL Configuration → **Redirect URLs**: add `http://localhost:5173`
-     (and the deployed frontend URL later).
+     (dev project) or the deployed frontend URL (production project).
 3. **Backend**: nothing to add for local runs. `FRONTEND_URL` (default `http://localhost:5173`) is where
    Supabase sends the browser back; set it when the frontend runs somewhere else, and add that URL to the
    Redirect URLs above too.

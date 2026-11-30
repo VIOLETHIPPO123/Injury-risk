@@ -1,0 +1,18 @@
+# Secrets never go into the image, not even into a build layer.
+.env
+.env.*
+
+# Built again inside the container.
+target/
+
+# Not needed to build.
+.git
+.gitignore
+.gitattributes
+.idea/
+.vscode/
+.mvn/
+mvnw
+mvnw.cmd
+Dockerfile
+.dockerignore

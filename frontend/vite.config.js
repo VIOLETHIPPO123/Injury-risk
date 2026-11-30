@@ -11,5 +11,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/setupTests.js',
     globals: true,
+    // Tests expect the default address, whatever a local .env says.
+    env: { VITE_API_URL: '' },
   },
 })
