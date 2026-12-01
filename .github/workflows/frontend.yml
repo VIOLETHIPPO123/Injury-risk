@@ -2,6 +2,10 @@ name: Frontend Tests
 
 on: [push, pull_request]
 
+# One run at a time per branch, in order, so an older commit can't be deployed over a newer one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,3 +19,24 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+
+  # Only a push to main gets here, and only once test has passed. Pull requests and other branches
+  # never deploy.
+  deploy-frontend:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      # The deploy hook URL is itself a secret (it contains a key). ref deploys the commit that was just
+      # tested; without it Render would deploy the newest commit on main, tested or not.
+      - name: Deploy the frontend to Render
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::The RENDER_FRONTEND_DEPLOY_HOOK secret isn't set (see Deployment in the README)"
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null --max-time 60 --retry 3 \
+            --request POST --url-query "ref=$GITHUB_SHA" "$DEPLOY_HOOK"

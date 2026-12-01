@@ -99,6 +99,113 @@ curl http://localhost:8080/teams
 The image holds no settings or secrets: `.dockerignore` keeps `.env` out, and everything comes from environment
 variables when it starts.
 
+## Deployment
+
+Production runs on [Render](https://render.com) as two services, with the **production Supabase project** for the
+database and sign-in. This repo is public: secrets live only in Render, Supabase and GitHub's Actions secrets,
+never in a file, a workflow or a log.
+
+A push to `main` (normally a merged pull request) deploys:
+
+| Workflow | Must pass | Then deploys |
+|---|---|---|
+| `maven.yml` | `build` (the backend's tests) | the backend (`deploy-backend`) |
+| `frontend.yml` | `test` (the frontend's tests) | the frontend (`deploy-frontend`) |
+
+Pull requests, other branches and failing tests deploy nothing. The two workflows are separate, so a failing backend
+test doesn't hold back the frontend, or the other way round. Each deploy job asks Render for exactly the commit that
+was tested. A green deploy job means Render accepted the request; see the result in Render under the service's
+**Deploys**. A deploy that fails there leaves the previous version running.
+
+### The Render services
+
+Both are created in the Render dashboard from this GitHub repo, branch `main`. Replace `<backend>` and `<frontend>`
+with the service names; check the real addresses in Render, which adds characters to a name that's taken.
+
+| Setting | Backend | Frontend |
+|---|---|---|
+| Type | Web Service | Static Site |
+| Runtime | Docker | - |
+| Root Directory | `backend` | `frontend` |
+| Build Command | - (uses `Dockerfile`) | `npm ci && npm run build` |
+| Publish Directory | - | `dist` (that is, `frontend/dist`) |
+| Instance type | Free | - |
+| Health Check Path | `/health` | - |
+| **Auto-Deploy** | **Off** | **Off** |
+
+### Production environment variables
+
+Backend (Render > the web service > Environment):
+
+| Variable | Value |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://<pooler host>:5432/postgres?sslmode=require` |
+| `DB_USERNAME` | `postgres.<project ref>` |
+| `DB_PASSWORD` | The production database password |
+| `SUPABASE_URL` | `https://<production project>.supabase.co` |
+| `SUPABASE_ANON_KEY` | The production project's anon public key |
+| `FRONTEND_URL` | `https://<frontend>.onrender.com`, with no trailing slash |
+| `JAVA_TOOL_OPTIONS` | `-XX:TieredStopAtLevel=1`, which roughly halves the start-up time on the free tier |
+| `SCHEDULING_ENABLED` | `true`, or `false` to keep the data fixed for the showcase |
+
+Don't set `PORT`; Render does. The database values are the **Session pooler's**: in Supabase, Connect > Session
+pooler. Copy the host from there, it can't be guessed. The direct connection doesn't work from Render's network,
+because on the free plan it is IPv6 only. The pooler allows 15 connections, so the backend uses at most 5.
+
+Frontend (Render > the static site > Environment):
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | `https://<backend>.onrender.com` |
+| `NODE_VERSION` | `22`, the version GitHub Actions tests with |
+
+After changing a backend variable choose **Save and deploy**. After changing a frontend one choose
+**Save, rebuild, and deploy**, because `VITE_API_URL` is built into the site.
+
+### GitHub secrets
+
+In GitHub, Settings > Secrets and variables > Actions > New repository secret. Each value is the Deploy Hook from
+that Render service's Settings page. Anyone who has a hook can deploy, so if one leaks, regenerate it there.
+
+| Secret | Value |
+|---|---|
+| `RENDER_BACKEND_DEPLOY_HOOK` | The web service's deploy hook |
+| `RENDER_FRONTEND_DEPLOY_HOOK` | The static site's deploy hook |
+
+Until both are set, the deploy jobs fail with a message that names the missing secret.
+
+### Sign-in on the live site
+
+In the **production** Supabase project, under Authentication > URL Configuration:
+
+- **Site URL:** `https://<frontend>.onrender.com`. Sign-up confirmation emails link here.
+- **Redirect URLs:** add `https://<frontend>.onrender.com`. Google sign-in returns here.
+
+It also needs its own Google setup: see [Google sign-in](#google-sign-in-one-time-setup).
+
+### Roll back
+
+1. In Render, open the service > **Deploys**, find the last good deploy and choose **Rollback**. Nothing is rebuilt.
+   On the free plan the backend can go back to its two most recent previous deploys.
+2. Revert the bad commit on `main` too. Otherwise the next push to `main` deploys it again.
+
+A rollback also brings back that deploy's environment variables. It doesn't undo changes to the database. Roll the
+other service back as well if the two no longer fit together. Rolling back keeps Auto-Deploy off, which is how it
+should stay.
+
+### Free-tier sleep
+
+Render puts a free web service to sleep after 15 minutes without traffic. The next visitor waits for it to start
+again, which can take several minutes at the free tier's 0.1 CPU, and a sleeping backend misses its scheduled jobs.
+The static site doesn't sleep, but has no data to show until the backend is up.
+
+**Workaround:** a free [cron-job.org](https://cron-job.org) job requests `https://<backend>.onrender.com/health` with
+GET every 10 minutes. `/health` doesn't touch the database. Use GET: a HEAD request gets a 401.
+
+Running all month takes up to 744 of the 750 free hours that **all** free web services in the Render workspace share,
+so keep no other free web service there: at 750, Render suspends them until the next month. Render may also restart a
+free service at any time, so open the site ahead of the showcase.
+
 ## Database and nflverse jobs
 
 On startup Hibernate creates or updates the `teams`, `players`, `profiles`, `roster_entries`,
@@ -153,10 +260,11 @@ frontend.
 1. **Google Cloud Console** (console.cloud.google.com), APIs & Services:
    - OAuth consent screen: set it up (External), with the app name and a support email.
    - Credentials → Create credentials → **OAuth client ID** → type **Web application**.
-   - Authorized redirect URI: `https://<project>.supabase.co/auth/v1/callback`
-     (the Supabase project URL, as in `SUPABASE_URL`).
+   - Authorized redirect URIs: `https://<project>.supabase.co/auth/v1/callback`
+     (the Supabase project URL, as in `SUPABASE_URL`), once for the dev project and once for production.
+   - While the consent screen is in Testing, only its listed test users can sign in. Publish it for the live site.
    - Copy the **Client ID** and **Client secret**.
-2. **Supabase dashboard**:
+2. **Supabase dashboard**, in the dev project and again in production:
    - Authentication → Sign In / Providers → **Google**: turn it on, paste the Client ID and Client secret, save.
    - Authentication → URL Configuration → **Redirect URLs**: add `http://localhost:5173`
      (dev project) or the deployed frontend URL (production project).
