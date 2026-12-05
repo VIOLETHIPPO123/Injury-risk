@@ -1,4 +1,6 @@
 import { describeHistory, describeRepeat, repeatedInjuries } from "../utils/injuryPatterns";
+import DataTable from "./DataTable";
+import EmptyState from "./EmptyState";
 import "./InjuryHistory.css";
 
 // A player's past injuries, in the order given (the API sends them newest first), with a
@@ -14,7 +16,7 @@ function InjuryHistory({ injuries, error }) {
   } else if (!injuries) {
     body = <p className="injury-history-message">Loading injury history…</p>;
   } else if (injuries.length === 0) {
-    body = <p className="injury-history-message">No recorded injuries.</p>;
+    body = <EmptyState className="injury-history-empty">No recorded injuries.</EmptyState>;
   } else {
     body = (
       <>
@@ -27,7 +29,7 @@ function InjuryHistory({ injuries, error }) {
         ) : (
           <p className="injury-history-summary">{describeHistory(injuries)}</p>
         )}
-        <table className="injury-history-table">
+        <DataTable className="injury-history-table">
           <thead>
             <tr>
               <th scope="col">Season</th>
@@ -50,7 +52,7 @@ function InjuryHistory({ injuries, error }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </DataTable>
       </>
     );
   }

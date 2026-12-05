@@ -1,4 +1,9 @@
 import { useState } from "react";
+import Button from "../components/Button";
+import Card from "../components/Card";
+import EmptyState from "../components/EmptyState";
+import PageLayout from "../components/PageLayout";
+import Tag from "../components/Tag";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
 import { benchSuggestions } from "../utils/lineupSuggestions";
 import { BENCH, canMoveTo, DEFAULT_FORMAT, IR } from "../utils/rosterFormats";
@@ -27,15 +32,15 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
   }
 
   return (
-    <div className={`my-roster-item risk-${risk.tier}`}>
+    <Card padding="sm" edge="left" className={`my-roster-item risk-${risk.tier}`}>
       <div className="my-roster-item-header">
         <h3>{player.name}</h3>
         <div className="my-roster-item-tags">
-          <span className="team">{player.team}</span>
+          <Tag className="team">{player.team}</Tag>
           {/* A QB in the QB slot would repeat "QB"; the position only adds something
               for FLEX, Bench, IR, or e.g. an FB in an RB slot. */}
           {player.position !== slot.label && (
-            <span className="position">{player.position}</span>
+            <Tag className="position">{player.position}</Tag>
           )}
           <span className="my-roster-item-risk">
             ACWR {acwr === null ? "—" : acwr.toFixed(2)} · {risk.label}
@@ -68,10 +73,12 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
             rows={2}
           />
           <div className="my-roster-item-actions">
-            <button type="submit">Save</button>
-            <button type="button" onClick={handleCancel}>
+            <Button type="submit" size="sm">
+              Save
+            </Button>
+            <Button size="sm" onClick={handleCancel}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
@@ -80,16 +87,16 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
             {entry.note ? entry.note : <em>No note yet.</em>}
           </p>
           <div className="my-roster-item-actions">
-            <button type="button" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)}>
               Edit
-            </button>
-            <button type="button" onClick={() => onRemove(entry.id)}>
+            </Button>
+            <Button size="sm" onClick={() => onRemove(entry.id)}>
               Remove
-            </button>
+            </Button>
           </div>
         </>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -97,7 +104,7 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
 function LineupRow({ label, row, renderItem }) {
   return (
     <li className="lineup-slot">
-      <span className="slot">{label}</span>
+      <Tag className="slot">{label}</Tag>
       {row ? renderItem(row) : <p className="lineup-open">Open</p>}
     </li>
   );
@@ -126,10 +133,9 @@ function MyRosterPage({
   // The formats come from the backend; there's no lineup to draw until they arrive.
   if (!format) {
     return (
-      <section className="my-roster-page">
-        <h1>My Roster</h1>
+      <PageLayout title="My Roster" width="md" className="my-roster-page">
         <p>Loading roster formats…</p>
-      </section>
+      </PageLayout>
     );
   }
 
@@ -185,14 +191,18 @@ function MyRosterPage({
   ];
 
   return (
-    <section className="my-roster-page">
-      <h1>My Roster</h1>
-      {limit !== undefined && (
-        <p className="my-roster-count">
-          {entries.filter((e) => e.slot !== IR.slot).length} / {limit} players
-        </p>
-      )}
-
+    <PageLayout
+      title="My Roster"
+      width="md"
+      className="my-roster-page"
+      meta={
+        limit !== undefined && (
+          <p className="my-roster-count">
+            {entries.filter((e) => e.slot !== IR.slot).length} / {limit} players
+          </p>
+        )
+      }
+    >
       <div className="lineup-format">
         <label htmlFor="lineup-format">Format</label>
         <select
@@ -215,18 +225,18 @@ function MyRosterPage({
             bench.
           </p>
           <div className="my-roster-item-actions">
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={() => {
                 onFormatChange(pendingFormat);
                 setPendingFormat(null);
               }}
             >
               Switch format
-            </button>
-            <button type="button" onClick={() => setPendingFormat(null)}>
+            </Button>
+            <Button size="sm" onClick={() => setPendingFormat(null)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -240,9 +250,9 @@ function MyRosterPage({
       )}
 
       {entries.length === 0 && (
-        <p className="my-roster-empty">
+        <EmptyState className="my-roster-empty">
           Your roster is empty. Use "Add to roster" on any eligible player card.
-        </p>
+        </EmptyState>
       )}
 
       <h2>Starters</h2>
@@ -261,7 +271,7 @@ function MyRosterPage({
       <ul className="my-roster-list" aria-label="IR">
         {spots(irRows, format.ir, IR.label)}
       </ul>
-    </section>
+    </PageLayout>
   );
 }
 

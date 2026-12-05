@@ -1,0 +1,151 @@
+/*
+ * Design tokens: the only place a color, font size, spacing step, corner radius, shadow or
+ * content width is written down. Everything else uses var(--…). tokens.test.js fails if a
+ * color shows up in any other stylesheet, if a color token has no dark-mode value, or if a
+ * text/background pair drops below WCAG AA (4.5:1).
+ *
+ * Light values first; the dark block below redefines every token whose value is a color.
+ * Tokens built from other tokens (color-mix of var(--…)) follow the theme on their own.
+ */
+:root {
+  /* ---- Surfaces and text ---- */
+  --bg: #fff;
+  /* Quiet panels: tags, the player page's ACWR box, segmented controls. */
+  --code-bg: #f4f3ec;
+  --text: #6b6375;
+  --text-h: #08060d;
+  --border: #e5e4e7;
+  /* Inputs, where the edge has to be easy to find. */
+  --border-strong: #ccc;
+
+  /* ---- Accent (brand purple) ---- */
+  /* #9333ea rather than the old #aa3bff: the old one was 4.39:1 on white, under AA. */
+  --accent: #9333ea;
+  --accent-bg: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 50%, transparent);
+  /* Text and icons drawn on a solid accent fill. */
+  --on-accent: #fff;
+
+  /* ---- Status ---- */
+  --danger: #b91c1c;
+  --danger-bg: color-mix(in srgb, var(--danger) 12%, transparent);
+
+  /* ---- Risk tiers (utils/acwr.js riskLevel) ----
+   * Fills, borders and chart marks use the plain tier color; text uses the -text shade,
+   * which stays above 4.5:1 on the tinted -bg backgrounds and on --code-bg. */
+  --risk-safe: #15803d;
+  --risk-caution: #b45309;
+  --risk-high: #b91c1c;
+  --risk-muted: #6b7280;
+  --risk-safe-text: #166534;
+  --risk-caution-text: #92400e;
+  --risk-high-text: #b91c1c;
+  --risk-muted-text: #4b5563;
+  --risk-safe-bg: color-mix(in srgb, var(--risk-safe) 12%, transparent);
+  --risk-caution-bg: color-mix(in srgb, var(--risk-caution) 12%, transparent);
+  --risk-high-bg: color-mix(in srgb, var(--risk-high) 12%, transparent);
+  /* The "no data" bars in the home page's workload pulse: decoration, not text. */
+  --chart-muted: #9ca3af;
+
+  /* ---- Home page ---- */
+  --feature-roster: var(--accent);
+  --feature-search: #2563eb;
+  --feature-my-roster: #0d9488;
+  --feature-about: #db2777;
+  --glow-secondary: #3b82f6;
+  --turf: #16a34a;
+  --turf-line: rgba(255, 255, 255, 0.7);
+
+  /* ---- Shadows ---- */
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* A panel sliding in from the right edge. */
+  --shadow-panel: -8px 0 24px rgba(0, 0, 0, 0.12);
+
+  /* ---- Type ---- */
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  --font-size-3xs: 10px;
+  --font-size-2xs: 12px;
+  --font-size-xs: 13px;
+  --font-size-sm: 14px;
+  --font-size-md: 15px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 28px;
+  --font-size-4xl: 36px;
+  --font-size-5xl: 48px;
+  --font-size-6xl: 56px;
+
+  /* ---- Spacing (a 4px grid, with half steps) ---- */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Corner radius ---- */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-full: 999px;
+
+  /* ---- Content widths (PageLayout's `width`) ---- */
+  --content-xs: 360px;
+  --content-sm: 480px;
+  --content-md: 720px;
+  --content-lg: 960px;
+  --content-max: 1126px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16171d;
+    --code-bg: #1f2028;
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --border: #2e303a;
+    --border-strong: #4b4d5a;
+
+    --accent: #c084fc;
+    --accent-bg: color-mix(in srgb, var(--accent) 15%, transparent);
+    --on-accent: #16171d;
+
+    --danger: #f87171;
+
+    --risk-safe: #4ade80;
+    --risk-caution: #fbbf24;
+    --risk-high: #f87171;
+    --risk-muted: #9ca3af;
+    --risk-safe-text: #4ade80;
+    --risk-caution-text: #fbbf24;
+    --risk-high-text: #f87171;
+    --risk-muted-text: #9ca3af;
+    --chart-muted: #4b5563;
+
+    --feature-search: #60a5fa;
+    --feature-my-roster: #2dd4bf;
+    --feature-about: #f472b6;
+    --glow-secondary: #3b82f6;
+    --turf: #22c55e;
+    --turf-line: rgba(255, 255, 255, 0.12);
+
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --shadow-panel: -8px 0 24px rgba(0, 0, 0, 0.12);
+  }
+}

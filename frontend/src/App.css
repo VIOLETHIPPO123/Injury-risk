@@ -1,38 +1,38 @@
 .app {
   flex-grow: 1;
-  padding: 0 32px 48px;
+  padding: 0 var(--space-8) var(--space-12);
 
   @media (max-width: 1024px) {
-    padding: 0 20px 32px;
+    padding: 0 var(--space-5) var(--space-8);
   }
 }
 
 .tagline {
-  margin-bottom: 32px;
+  margin-bottom: var(--space-8);
   color: var(--text);
 }
 
 .player-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
+  gap: var(--space-5);
 
   @media (max-width: 1024px) {
-    gap: 16px;
+    gap: var(--space-4);
   }
 }
 
 .roster-error {
-  padding: 8px 12px;
-  border-radius: 6px;
-  color: #b91c1c;
-  background: #b91c1c1f;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 /* How the admin's last "Refresh player data" went, when it worked. */
 .refresh-result {
-  padding: 8px 12px;
-  border-radius: 6px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   color: var(--accent);
   background: var(--accent-bg);
 }
@@ -42,31 +42,10 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 32px;
 
-  button {
-    padding: 4px 12px;
-    font: inherit;
-    font-size: 14px;
-    border: 1px solid var(--accent-border);
-    border-radius: 6px;
-    color: var(--accent);
-    background: var(--accent-bg);
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: progress;
-    }
+  .btn:disabled {
+    cursor: progress;
   }
-}
-
-.account-role {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--bg);
-  background: var(--accent);
 }

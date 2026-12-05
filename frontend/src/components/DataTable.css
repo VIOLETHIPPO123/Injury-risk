@@ -1,0 +1,28 @@
+.data-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+
+  th,
+  td {
+    padding: var(--space-1-5) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  /* Row headers label a row; they shouldn't shout like the column headers. */
+  tbody th {
+    font-weight: 400;
+  }
+}

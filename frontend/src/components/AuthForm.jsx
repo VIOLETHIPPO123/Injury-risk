@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Button from "./Button";
 import "./AuthForm.css";
 
 // The email and password form shared by the sign-in and sign-up pages. `onSubmit(email, password)`
@@ -46,9 +47,9 @@ function AuthForm({ submitLabel, onSubmit, passwordAutoComplete }) {
         </p>
       )}
 
-      <button type="submit" disabled={submitting}>
+      <Button type="submit" variant="solid" size="sm" className="auth-submit" disabled={submitting}>
         {submitting ? "Please wait…" : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

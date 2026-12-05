@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AuthForm from "../components/AuthForm";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import PageLayout from "../components/PageLayout";
 import { signUp as defaultSignUp } from "../services/authService";
 
 // If Supabase signs the new user straight in, `onSignedIn` runs. If it wants the email confirmed
@@ -17,8 +18,7 @@ function SignUpPage({ onSignedIn, onSwitchToSignIn, onGoogle, signUp = defaultSi
   }
 
   return (
-    <section className="auth-page">
-      <h1>Create an account</h1>
+    <PageLayout title="Create an account" width="xs" className="auth-page">
       {awaitingConfirmation ? (
         <p className="auth-notice" role="status">
           Check your email to confirm your account, then sign in.
@@ -33,7 +33,7 @@ function SignUpPage({ onSignedIn, onSwitchToSignIn, onGoogle, signUp = defaultSi
           Sign in
         </button>
       </p>
-    </section>
+    </PageLayout>
   );
 }
 

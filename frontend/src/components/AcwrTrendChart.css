@@ -1,35 +1,22 @@
-/* Same risk colors as the player cards. */
 .acwr-trend {
-  --risk-safe: #15803d;
-  --risk-caution: #b45309;
-  --risk-high: #b91c1c;
-
-  margin-top: 32px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .acwr-trend {
-    --risk-safe: #4ade80;
-    --risk-caution: #fbbf24;
-    --risk-high: #f87171;
-  }
+  margin-top: var(--space-8);
 }
 
 .acwr-trend-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
 
   h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-size-lg);
     color: var(--text-h);
   }
 }
 
 .acwr-trend-message,
 .acwr-trend-summary {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   color: var(--text);
 }
 
@@ -39,7 +26,7 @@
 
 .acwr-trend-chart {
   position: relative;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 
   svg {
     display: block;
@@ -55,7 +42,7 @@
   }
 
   text {
-    font-size: 12px;
+    font-size: var(--font-size-2xs);
     fill: var(--text);
   }
 
@@ -74,7 +61,7 @@
 
 .acwr-trend-axis {
   text {
-    font-size: 12px;
+    font-size: var(--font-size-2xs);
     fill: var(--text);
   }
 }
@@ -121,12 +108,12 @@
   transform: translate(var(--shift, -50%), calc(-100% - 12px));
   display: flex;
   flex-direction: column;
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg);
   box-shadow: var(--shadow);
-  font-size: 13px;
+  font-size: var(--font-size-xs);
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
@@ -135,4 +122,8 @@
   strong {
     color: var(--text-h);
   }
+}
+
+.acwr-trend-empty {
+  margin-top: var(--space-3);
 }

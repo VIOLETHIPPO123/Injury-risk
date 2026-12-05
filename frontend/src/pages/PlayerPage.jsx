@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import AcwrTrendChart from "../components/AcwrTrendChart";
 import Button from "../components/Button";
+import DataTable from "../components/DataTable";
+import EmptyState from "../components/EmptyState";
 import InjuryHistory from "../components/InjuryHistory";
-import RosterLink from "../components/RosterLink";
+import PageLayout from "../components/PageLayout";
+import StatTile, { StatGroup } from "../components/StatTile";
+import Tag from "../components/Tag";
 import { getInjuries } from "../services/injuryService";
 import { getWorkload } from "../services/workloadService";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
@@ -47,7 +51,7 @@ function SideBySide({ player, other, onClear }) {
 
   return (
     <section className="side-by-side" aria-label="Side-by-side comparison">
-      <table>
+      <DataTable className="side-by-side-table">
         <thead>
           <tr>
             <td />
@@ -73,7 +77,7 @@ function SideBySide({ player, other, onClear }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
       <p className="side-by-side-verdict">{compareVerdict(player, other)}</p>
       <Button onClick={onClear}>Clear comparison</Button>
     </section>
@@ -124,6 +128,7 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
                   ACWR {acwr === null ? "—" : acwr.toFixed(2)} · {risk.label}
                 </span>
                 <Button
+                  size="sm"
                   aria-label={`Compare with ${other.name}`}
                   disabled={other.id === comparedId}
                   onClick={() => setCompared(other)}
@@ -136,10 +141,12 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
         </ul>
       ) : (
         <div className="compare-panel-fallback">
-          <p className="compare-panel-empty">
-            No other {group} players on your roster.
-          </p>
-          <p>Search for a {group} player to compare against instead.</p>
+          <EmptyState
+            className="compare-panel-empty"
+            title={`No other ${group} players on your roster.`}
+          >
+            Search for a {group} player to compare against instead.
+          </EmptyState>
           <SearchPage
             players={players.filter((other) => other.id !== player.id)}
             lockedPositions={positionsInGroup(group)}
@@ -166,10 +173,12 @@ function PlayerPage({
 
   if (!player) {
     return (
-      <section className="player-page">
-        <RosterLink onClick={onBack}>{backLabel}</RosterLink>
-        <h1>No player found.</h1>
-      </section>
+      <PageLayout
+        title="No player found."
+        back={{ label: backLabel, onClick: onBack }}
+        width="sm"
+        className="player-page"
+      />
     );
   }
 
@@ -179,25 +188,28 @@ function PlayerPage({
   const chronicAvg = snapsLast4Games ? snapsLast4Games / 4 : null;
 
   return (
-    <section className={`player-page risk-${risk.tier}`}>
-      <RosterLink onClick={onBack}>{backLabel}</RosterLink>
-
-      <header className="player-page-header">
-        <h1>{name}</h1>
-        <div className="player-page-tags">
-          <span className="team">{team}</span>
-          <span className="position">{position}</span>
-        </div>
-        <div className="player-page-compare">
-          <Button
-            aria-expanded={compareOpen}
-            onClick={() => setCompareOpen(true)}
-          >
-            Compare
-          </Button>
-        </div>
-      </header>
-
+    <PageLayout
+      title={name}
+      back={{ label: backLabel, onClick: onBack }}
+      width="sm"
+      className={`player-page risk-${risk.tier}`}
+      meta={
+        <>
+          <div className="player-page-tags">
+            <Tag className="team">{team}</Tag>
+            <Tag className="position">{position}</Tag>
+          </div>
+          <div className="player-page-compare">
+            <Button
+              aria-expanded={compareOpen}
+              onClick={() => setCompareOpen(true)}
+            >
+              Compare
+            </Button>
+          </div>
+        </>
+      }
+    >
       {compareOpen && (
         <ComparePanel
           player={player}
@@ -214,20 +226,14 @@ function PlayerPage({
         <span className="player-page-acwr-label">{risk.label}</span>
       </div>
 
-      <dl className="player-page-stats">
-        <div>
-          <dt>Last game</dt>
-          <dd>{snapsLastGame}</dd>
-        </div>
-        <div>
-          <dt>Last 4 games</dt>
-          <dd>{snapsLast4Games}</dd>
-        </div>
-        <div>
-          <dt>Last 4 games (avg)</dt>
-          <dd>{chronicAvg === null ? "—" : chronicAvg.toFixed(2)}</dd>
-        </div>
-      </dl>
+      <StatGroup className="player-page-stats">
+        <StatTile label="Last game" value={snapsLastGame} />
+        <StatTile label="Last 4 games" value={snapsLast4Games} />
+        <StatTile
+          label="Last 4 games (avg)"
+          value={chronicAvg === null ? "—" : chronicAvg.toFixed(2)}
+        />
+      </StatGroup>
 
       <AcwrTrendChart games={workload.data} error={workload.error} />
 
@@ -237,7 +243,7 @@ function PlayerPage({
         Note: ACWR (Acute:Chronic Workload Ratio) compares the most recent
         game's workload
       </p>
-    </section>
+    </PageLayout>
   );
 }
 

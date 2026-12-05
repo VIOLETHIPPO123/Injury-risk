@@ -1,0 +1,21 @@
+.empty-state {
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-2xl);
+  text-align: center;
+  color: var(--text);
+}
+
+.empty-state-title {
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.empty-state-message {
+  font-size: var(--font-size-base);
+}
+
+.empty-state-action {
+  margin-top: var(--space-3);
+}

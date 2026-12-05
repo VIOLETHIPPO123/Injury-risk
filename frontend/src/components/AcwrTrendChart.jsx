@@ -1,4 +1,5 @@
 import { useState } from "react";
+import EmptyState from "./EmptyState";
 import { riskLevel, weeklyAcwr } from "../utils/acwr";
 import { acwrTrend } from "../utils/acwrTrend";
 import "./AcwrTrendChart.css";
@@ -180,7 +181,7 @@ function AcwrTrendChart({ games, error }) {
   } else if (!games) {
     body = <p className="acwr-trend-message">Loading workload history…</p>;
   } else if (!hasValues) {
-    body = <p className="acwr-trend-message">No trend data yet.</p>;
+    body = <EmptyState className="acwr-trend-empty">No trend data yet.</EmptyState>;
   } else {
     body = (
       <>

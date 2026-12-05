@@ -276,10 +276,10 @@ describe("navigation menu", () => {
     expect(screen.getByRole("menuitem", { name: "Roster" })).toBeInTheDocument();
   });
 
-  it("sits in the same spot on every sub-page, right after the header", async () => {
+  it("sits in the same spot on every sub-page: first in the page's layout", async () => {
     const user = userEvent.setup();
     await renderHome();
-    const menuSpot = () => document.querySelector("main.app > header").nextElementSibling;
+    const menuSpot = () => document.querySelector("main.app .page-layout").firstElementChild;
 
     for (const label of ["Roster", "Search", "My Roster", "About"]) {
       await user.click(homeTitle());

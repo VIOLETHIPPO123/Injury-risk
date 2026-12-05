@@ -1,0 +1,52 @@
+.card {
+  --card-accent: var(--accent);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--bg);
+  color: var(--text);
+  /* So a card rendered as a <button> reads like the others. */
+  font: inherit;
+  text-align: left;
+}
+
+.card-pad-md {
+  padding: var(--space-5);
+}
+
+.card-pad-sm {
+  padding: var(--space-3) var(--space-4);
+}
+
+.card-edge-top {
+  border-top: 4px solid var(--card-accent);
+}
+
+.card-edge-left {
+  border-left: 4px solid var(--card-accent);
+}
+
+.card-elevated {
+  box-shadow: var(--shadow);
+}
+
+.card-interactive {
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    transform: translateY(-4px);
+    box-shadow:
+      var(--shadow),
+      0 0 0 2px color-mix(in srgb, var(--card-accent) 40%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-interactive {
+    transition: none;
+  }
+}

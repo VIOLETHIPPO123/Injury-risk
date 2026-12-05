@@ -1,4 +1,4 @@
-import RosterLink from "../components/RosterLink";
+import PageLayout from "../components/PageLayout";
 import "./AcwrInfoPage.css";
 
 // Mirrors the tiers in utils/acwr.js's riskLevel() — kept as display copy here
@@ -50,9 +50,12 @@ const DATA_SOURCES = [
 
 function AcwrInfoPage({ onBack }) {
   return (
-    <section className="acwr-info-page">
-      <RosterLink onClick={onBack}>← Back to About</RosterLink>
-      <h1>Understanding ACWR</h1>
+    <PageLayout
+      title="Understanding ACWR"
+      back={{ label: "← Back to About", onClick: onBack }}
+      width="md"
+      className="acwr-info-page"
+    >
 
       <div className="acwr-explainer">
         <p>
@@ -94,7 +97,7 @@ function AcwrInfoPage({ onBack }) {
           </li>
         ))}
       </ul>
-    </section>
+    </PageLayout>
   );
 }
 

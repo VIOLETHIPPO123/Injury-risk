@@ -1,3 +1,5 @@
+import StatTile, { StatGroup } from "./StatTile";
+import Tag from "./Tag";
 import "./PlayerCard.css";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
 import { isRosterEligible } from "../utils/rosterFormats";
@@ -35,8 +37,8 @@ function PlayerCard({
       <header className="player-card-header">
         <h2>{name}</h2>
         <div className="player-card-tags">
-          <span className="team">{team}</span>
-          <span className="position">{position}</span>
+          <Tag size="sm" className="team">{team}</Tag>
+          <Tag size="sm" className="position">{position}</Tag>
         </div>
       </header>
 
@@ -47,18 +49,16 @@ function PlayerCard({
         <span className="acwr-label">{risk.label}</span>
       </div>
 
-      <dl className="snaps">
-        <div>
-          <dt>Last game</dt>
-          <dd>{snapsLastGame}</dd>
-        </div>
-        <div>
-          <dt>Last 4 games</dt>
-          <dd>{snapsLast4Games}</dd>
-        </div>
-      </dl>
+      <StatGroup className="snaps">
+        <StatTile size="sm" label="Last game" value={snapsLastGame} />
+        <StatTile size="sm" label="Last 4 games" value={snapsLast4Games} />
+      </StatGroup>
 
-      {isRostered && <span className="roster-badge">On my roster</span>}
+      {isRostered && (
+        <Tag variant="accent" className="roster-badge">
+          On my roster
+        </Tag>
+      )}
       {canAdd && (
         <button
           type="button"

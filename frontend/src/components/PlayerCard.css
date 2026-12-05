@@ -1,18 +1,10 @@
 .player-card {
-  --risk-safe: #15803d;
-  --risk-caution: #b45309;
-  --risk-high: #b91c1c;
-  --risk-muted: #6b7280;
-  --risk-bg-low: #15803d1f;
-  --risk-bg-medium: #b453091f;
-  --risk-bg-high: #b91c1c1f;
-
   width: 160px;
   height: 250px;
   box-sizing: border-box;
 
-  padding: 10px;
-  border-radius: 8px;
+  padding: var(--space-2-5);
+  border-radius: var(--radius-lg);
 
   display: flex;
   flex-direction: column;
@@ -28,28 +20,16 @@
   }
 
   &.risk-low {
-    background: var(--risk-bg-low);
+    background: var(--risk-safe-bg);
   }
   &.risk-medium {
-    background: var(--risk-bg-medium);
+    background: var(--risk-caution-bg);
   }
   &.risk-high {
-    background: var(--risk-bg-high);
+    background: var(--risk-high-bg);
   }
 
   cursor: pointer;
-}
-
-@media (prefers-color-scheme: dark) {
-  .player-card {
-    --risk-safe: #4ade80;
-    --risk-caution: #fbbf24;
-    --risk-high: #f87171;
-    --risk-muted: #9ca3af;
-    --risk-bg-low: #4ade801f;
-    --risk-bg-medium: #fbbf241f;
-    --risk-bg-high: #f871711f;
-  }
 }
 
 .player-card-header {
@@ -60,8 +40,9 @@
 
 .player-card-header h2 {
   margin: 0;
-  padding-right: 30px;
-  font-size: 16px;
+  /* Room for the team and position tags in the corner. */
+  padding-right: var(--space-7);
+  font-size: var(--font-size-base);
   line-height: 1.15;
 }
 
@@ -73,108 +54,70 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
-}
-
-.team,
-.position {
-  font-family: var(--mono);
-  font-size: 10px;
-  padding: 2px 5px;
-  border-radius: 3px;
-
-  color: var(--text-h);
-  background: var(--code-bg);
-
-  flex-shrink: 0;
+  gap: var(--space-1);
 }
 
 .acwr {
-  margin-top: 10px;
+  margin-top: var(--space-2-5);
   height: 65px;
   box-sizing: border-box;
 
-  padding: 8px;
+  padding: var(--space-2);
 
   display: flex;
   flex-direction: column;
   justify-content: center;
   flex-shrink: 0;
+
+  /* Scoped to the card's ACWR box: other components reuse the risk-* class names. */
+  &.risk-low {
+    color: var(--risk-safe-text);
+  }
+  &.risk-medium {
+    color: var(--risk-caution-text);
+  }
+  &.risk-high {
+    color: var(--risk-high-text);
+  }
+  &.risk-unknown {
+    color: var(--risk-muted-text);
+  }
 }
 
 .acwr-value {
-  font-size: 30px;
+  font-size: var(--font-size-3xl);
   line-height: 1;
 }
 
 .acwr-label {
-  margin-top: 4px;
-  font-size: 11px;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-2xs);
   line-height: 1.1;
-}
-
-.risk-low {
-  color: var(--risk-safe);
-}
-.risk-medium {
-  color: var(--risk-caution);
-}
-.risk-high {
-  color: var(--risk-high);
-}
-.risk-unknown {
-  color: var(--risk-muted);
 }
 
 .snaps {
   margin: auto 0 0;
-  padding-top: 8px;
-
-  display: flex;
+  padding-top: var(--space-2);
   justify-content: space-between;
-  gap: 8px;
-}
-
-.snaps > div {
-  min-width: 0;
-}
-
-.snaps dt {
-  font-size: 10px;
-  line-height: 1.1;
-}
-
-.snaps dd {
-  margin: 3px 0 0;
-
-  font-size: 18px;
-  font-weight: 500;
+  gap: var(--space-2);
 }
 
 .roster-badge {
-  margin-top: 8px;
-  padding: 4px 6px;
-  flex-shrink: 0;
+  margin-top: var(--space-2);
   align-self: center;
-
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
 }
 
 .roster-add {
-  margin-top: 8px;
-  padding: 4px 6px;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-1-5);
   flex-shrink: 0;
 
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-2xs);
   color: var(--accent);
   background: var(--accent-bg);
   border: 1px solid var(--accent-border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   &:disabled {

@@ -1,19 +1,9 @@
 .home-backdrop {
-  --turf: 22, 163, 74;
-  --turf-line: rgba(255, 255, 255, 0.7);
-
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  .home-backdrop {
-    --turf: 34, 197, 94;
-    --turf-line: rgba(255, 255, 255, 0.12);
-  }
 }
 
 .home-glow {
@@ -26,7 +16,7 @@
   background: radial-gradient(
     closest-side,
     color-mix(in srgb, var(--accent) 32%, transparent),
-    color-mix(in srgb, #3b82f6 14%, transparent) 60%,
+    color-mix(in srgb, var(--glow-secondary) 14%, transparent) 60%,
     transparent
   );
   animation: home-glow-breathe 6s ease-in-out infinite alternate;
@@ -44,8 +34,8 @@
     ),
     repeating-linear-gradient(
       180deg,
-      rgba(var(--turf), 0.2) 0 28px,
-      rgba(var(--turf), 0.26) 28px 56px
+      color-mix(in srgb, var(--turf) 20%, transparent) 0 28px,
+      color-mix(in srgb, var(--turf) 26%, transparent) 28px 56px
     );
   /* Fade the field in from nothing at its top edge. */
   mask-image: linear-gradient(to bottom, transparent, black 45%);
@@ -53,13 +43,13 @@
 
 .home-turf-numbers {
   position: absolute;
-  inset: auto 0 20px;
+  inset: auto 0 var(--space-5);
   display: flex;
   justify-content: space-around;
   font-family: var(--mono);
-  font-size: 28px;
+  font-size: var(--font-size-3xl);
   font-weight: 700;
-  color: rgba(var(--turf), 0.45);
+  color: color-mix(in srgb, var(--turf) 45%, transparent);
 }
 
 @keyframes home-glow-breathe {

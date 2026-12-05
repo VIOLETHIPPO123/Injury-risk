@@ -1,0 +1,32 @@
+.page-layout {
+  width: 100%;
+  margin-inline: auto;
+  text-align: left;
+}
+
+.page-layout-xs {
+  max-width: var(--content-xs);
+}
+
+.page-layout-sm {
+  max-width: var(--content-sm);
+}
+
+.page-layout-md {
+  max-width: var(--content-md);
+}
+
+.page-layout-lg {
+  max-width: var(--content-lg);
+}
+
+.page-layout-back {
+  margin-bottom: var(--space-6);
+  font-size: var(--font-size-base);
+}
+
+.page-layout-meta {
+  margin-top: calc(-1 * var(--space-2));
+  margin-bottom: var(--space-4);
+  color: var(--text);
+}

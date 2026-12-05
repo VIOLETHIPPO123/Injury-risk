@@ -1,70 +1,45 @@
-.acwr-info-page {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  text-align: left;
-}
-
 .acwr-explainer p {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   line-height: 1.5;
 }
 
 .acwr-scale,
 .data-sources {
   list-style: none;
-  margin: 0 0 32px;
+  margin: 0 0 var(--space-8);
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .acwr-scale-item {
-  --risk-safe: #15803d;
-  --risk-caution: #b45309;
-  --risk-high: #b91c1c;
-  --risk-bg-low: #15803d1f;
-  --risk-bg-medium: #b453091f;
-  --risk-bg-high: #b91c1c1f;
-
   display: grid;
   grid-template-columns: 100px 160px 1fr;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: baseline;
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-lg);
 
   &.risk-low {
-    background: var(--risk-bg-low);
+    background: var(--risk-safe-bg);
   }
   &.risk-medium {
-    background: var(--risk-bg-medium);
+    background: var(--risk-caution-bg);
   }
   &.risk-high {
-    background: var(--risk-bg-high);
+    background: var(--risk-high-bg);
   }
 
   @media (max-width: 640px) {
     grid-template-columns: 1fr;
-    gap: 2px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .acwr-scale-item {
-    --risk-safe: #4ade80;
-    --risk-caution: #fbbf24;
-    --risk-high: #f87171;
-    --risk-bg-low: #4ade801f;
-    --risk-bg-medium: #fbbf241f;
-    --risk-bg-high: #f871711f;
+    gap: var(--space-0-5);
   }
 }
 
 .acwr-scale-range {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: var(--font-size-xs);
   color: var(--text);
 }
 
@@ -73,17 +48,17 @@
 }
 
 .risk-low .acwr-scale-label {
-  color: var(--risk-safe);
+  color: var(--risk-safe-text);
 }
 .risk-medium .acwr-scale-label {
-  color: var(--risk-caution);
+  color: var(--risk-caution-text);
 }
 .risk-high .acwr-scale-label {
-  color: var(--risk-high);
+  color: var(--risk-high-text);
 }
 
 .acwr-scale-detail {
-  font-size: 14px;
+  font-size: var(--font-size-sm);
   color: var(--text);
 }
 

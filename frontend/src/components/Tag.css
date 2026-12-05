@@ -1,0 +1,40 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 1.3;
+}
+
+.tag-sm {
+  padding: var(--space-0-5) var(--space-1);
+  font-size: var(--font-size-3xs);
+}
+
+.tag-md {
+  padding: var(--space-0-5) var(--space-1-5);
+  font-size: var(--font-size-2xs);
+}
+
+.tag-code {
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  color: var(--text-h);
+  background: var(--code-bg);
+}
+
+.tag-accent,
+.tag-solid {
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+}
+
+.tag-accent {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.tag-solid {
+  color: var(--on-accent);
+  background: var(--accent);
+}

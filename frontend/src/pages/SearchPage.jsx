@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import Button from "../components/Button";
+import EmptyState from "../components/EmptyState";
+import PageLayout from "../components/PageLayout";
 import SearchBar from "../components/SearchBar";
 import FilterChips from "../components/FilterChips";
 import PlayerCard from "../components/PlayerCard";
@@ -65,9 +68,7 @@ function SearchPage({
     : "Search a name or pick a position/team.";
 
   return (
-    <section className="search-page">
-      <h1>Search Players</h1>
-
+    <PageLayout title="Search Players" width="lg" className="search-page">
       <SearchBar
         value={current.input}
         onSearch={(input) => update({ input })}
@@ -117,18 +118,19 @@ function SearchPage({
         )}
       </div>
 
-      <button
-        type="button"
+      <Button
+        variant="outline"
+        size="sm"
         className="search-reset"
         disabled={!isActive}
         onClick={() => setSearch(EMPTY_SEARCH)}
       >
         Reset
-      </button>
+      </Button>
 
       {!searching && <p className="search-prompt">{prompt}</p>}
       {searching && filteredPlayers.length === 0 && (
-        <p className="no-results">No players found</p>
+        <EmptyState className="no-results">No players found</EmptyState>
       )}
       {filteredPlayers.length > 0 && (
         <div className="player-grid">
@@ -142,7 +144,7 @@ function SearchPage({
           ))}
         </div>
       )}
-    </section>
+    </PageLayout>
   );
 }
 

@@ -1,3 +1,4 @@
+import Card from "./Card";
 import "./FeatureCards.css";
 
 // Simple line icons, drawn in the card's own color via currentColor.
@@ -32,9 +33,13 @@ function FeatureCards({ items, delay = 0 }) {
   return (
     <div className="feature-cards">
       {items.map(({ id, label, detail, onClick }, i) => (
-        <button
+        <Card
+          as="button"
           key={id}
           type="button"
+          edge="top"
+          elevated
+          interactive
           className={`feature-card feature-card-${id}`}
           style={{ animationDelay: `${delay + i * STAGGER_MS}ms` }}
           onClick={onClick}
@@ -53,7 +58,7 @@ function FeatureCards({ items, delay = 0 }) {
           </span>
           <span className="feature-card-label">{label}</span>
           <span className="feature-card-detail">{detail}</span>
-        </button>
+        </Card>
       ))}
     </div>
   );

@@ -1,5 +1,6 @@
 // import PlayerCard from "../components/PlayerCard";
 
+import PageLayout from "../components/PageLayout";
 import { DIVISIONS } from "../data/divisions";
 import "./RostersPage.css";
 
@@ -18,9 +19,7 @@ import "./RostersPage.css";
 
 function RostersPage({ onTeamClick }) {
   return (
-    <section className="rosters-page">
-      <h1>Rosters</h1>
-
+    <PageLayout title="Rosters" className="rosters-page">
       {Object.entries(DIVISIONS).map(([conference, divisions]) => (
         <div className="conference-group" key={conference}>
           <h2>{conference}</h2>
@@ -47,7 +46,7 @@ function RostersPage({ onTeamClick }) {
           ))}
         </div>
       ))}
-    </section>
+    </PageLayout>
   );
 }
 

@@ -1,23 +1,3 @@
-.my-roster-page {
-  --risk-safe: #15803d;
-  --risk-caution: #b45309;
-  --risk-high: #b91c1c;
-  --risk-muted: #6b7280;
-
-  text-align: left;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-@media (prefers-color-scheme: dark) {
-  .my-roster-page {
-    --risk-safe: #4ade80;
-    --risk-caution: #fbbf24;
-    --risk-high: #f87171;
-    --risk-muted: #9ca3af;
-  }
-}
-
 .my-roster-list {
   list-style: none;
   margin: 0;
@@ -25,30 +5,27 @@
 
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-.my-roster-item {
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--risk-muted);
-  border-radius: 8px;
-  color: var(--text);
+/* A Card with the player's risk color down its left edge. */
+.my-roster-item.card {
+  --card-accent: var(--risk-muted);
 
   &.risk-low {
-    border-left-color: var(--risk-safe);
+    --card-accent: var(--risk-safe);
   }
   &.risk-medium {
-    border-left-color: var(--risk-caution);
+    --card-accent: var(--risk-caution);
   }
   &.risk-high {
-    border-left-color: var(--risk-high);
+    --card-accent: var(--risk-high);
   }
 }
 
 .my-roster-item-header h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-size-lg);
   color: var(--text-h);
 }
 
@@ -56,46 +33,48 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.my-roster-item-tags .team,
-.my-roster-item-tags .position,
-.lineup-slot .slot {
-  font-family: var(--mono);
-  font-size: 12px;
-  padding: 2px 6px;
-  border-radius: 3px;
-  color: var(--text-h);
-  background: var(--code-bg);
+  gap: var(--space-1-5);
+  margin-top: var(--space-1-5);
 }
 
 .my-roster-item-risk {
-  font-size: 13px;
+  font-size: var(--font-size-xs);
+
+  .risk-low & {
+    color: var(--risk-safe-text);
+  }
+  .risk-medium & {
+    color: var(--risk-caution-text);
+  }
+  .risk-high & {
+    color: var(--risk-high-text);
+  }
+  .risk-unknown & {
+    color: var(--risk-muted-text);
+  }
 }
 
 .my-roster-item-note {
-  margin: 10px 0;
+  margin: var(--space-2-5) 0;
   white-space: pre-wrap;
 }
 
 .my-roster-item-form {
-  margin-top: 10px;
+  margin-top: var(--space-2-5);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1-5);
 
   label {
-    font-size: 13px;
+    font-size: var(--font-size-xs);
   }
 
   textarea {
     font: inherit;
-    font-size: 16px;
-    padding: 6px 8px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
+    font-size: var(--font-size-base);
+    padding: var(--space-1-5) var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     color: var(--text-h);
     background: var(--bg);
     resize: vertical;
@@ -104,53 +83,37 @@
 
 .my-roster-item-actions {
   display: flex;
-  gap: 8px;
-
-  button {
-    font: inherit;
-    font-size: 14px;
-    padding: 4px 10px;
-    border: 1px solid var(--accent-border);
-    border-radius: 4px;
-    color: var(--accent);
-    background: var(--accent-bg);
-    cursor: pointer;
-  }
+  gap: var(--space-2);
 }
 
 .my-roster-empty {
-  color: var(--text);
-}
-
-.my-roster-count {
-  margin-top: -0.5rem;
-  color: var(--text);
+  margin-bottom: var(--space-4);
 }
 
 /* The lineup: one row per slot, the slot's name beside its player or "Open". */
 .my-roster-page h2 {
-  margin: 1.5rem 0 0.5rem;
-  font-size: 18px;
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-size-lg);
   color: var(--text-h);
 }
 
 .lineup-slot {
   display: grid;
   grid-template-columns: 96px 1fr;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: start;
 }
 
 .lineup-slot .slot {
   justify-self: start;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .lineup-open {
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-2xl);
   color: var(--text);
   font-style: italic;
 }
@@ -158,44 +121,44 @@
 .my-roster-move {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 13px;
+  gap: var(--space-1-5);
+  margin-top: var(--space-2);
+  font-size: var(--font-size-xs);
 
   select {
     font: inherit;
-    padding: 2px 4px;
+    padding: var(--space-0-5) var(--space-1);
   }
 }
 
 .lineup-format {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 
   select {
     font: inherit;
-    padding: 4px 6px;
+    padding: var(--space-1) var(--space-1-5);
   }
 }
 
 .lineup-confirm {
-  margin-top: 12px;
-  padding: 12px 16px;
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--accent-border);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   background: var(--accent-bg);
 
   p {
-    margin: 0 0 8px;
+    margin: 0 0 var(--space-2);
     color: var(--text-h);
   }
 }
 
 .lineup-suggestions {
-  margin: 12px 0 0;
-  padding: 12px 16px 12px 32px;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-8);
   border: 1px solid var(--risk-caution);
-  border-radius: 8px;
+  border-radius: var(--radius-lg);
   color: var(--text-h);
 }

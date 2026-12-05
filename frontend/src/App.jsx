@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import NavMenu from "./components/NavMenu";
+import Button from "./components/Button";
+import PageLayout from "./components/PageLayout";
+import { PageNavContext } from "./components/pageNav";
+import Tag from "./components/Tag";
 import WorkloadPulse from "./components/WorkloadPulse";
 import FeatureCards from "./components/FeatureCards";
 import HomeBackdrop from "./components/HomeBackdrop";
@@ -360,9 +363,17 @@ function App({ oauthResult = null }) {
       />
     );
   } else if (loading) {
-    content = <p>Loading players…</p>;
+    content = (
+      <PageLayout>
+        <p>Loading players…</p>
+      </PageLayout>
+    );
   } else if (error) {
-    content = <p>Couldn't load players: {error}</p>;
+    content = (
+      <PageLayout>
+        <p>Couldn't load players: {error}</p>
+      </PageLayout>
+    );
   } else if (shownView === "rosters") {
     content = (
       <RostersPage
@@ -462,59 +473,61 @@ function App({ oauthResult = null }) {
     );
   }
 
+  // Each sub-page's PageLayout shows these in its nav menu. None on the homepage: its feature
+  // cards already lead everywhere.
+  const navItems =
+    view === "home"
+      ? null
+      : [
+          { label: "Roster", onClick: () => setView("rosters") },
+          { label: "Search", onClick: () => setView("search") },
+          { label: "My Roster", onClick: () => setView("my-roster") },
+          { label: "About", onClick: () => setView("about") },
+        ];
+
   return (
-    <main className="app">
-      <Header isHome={view === "home"} onHome={() => setView("home")} />
-      {/* Sub-pages only: the homepage's feature cards already lead everywhere. */}
-      {view !== "home" && (
-        <NavMenu
-          items={[
-            { label: "Roster", onClick: () => setView("rosters") },
-            { label: "Search", onClick: () => setView("search") },
-            { label: "My Roster", onClick: () => setView("my-roster") },
-            { label: "About", onClick: () => setView("about") },
-          ]}
-        />
-      )}
-      {/* After the menu, which stays right under the header on every sub-page. */}
-      <div className="account-bar">
-        {signedIn ? (
-          <>
-            {role === "ADMIN" && (
-              <>
-                <button type="button" onClick={handleRefreshPlayerData} disabled={refreshing}>
-                  {refreshing ? "Refreshing player data…" : "Refresh player data"}
-                </button>
-                <span className="account-role">Admin</span>
-              </>
-            )}
-            <button type="button" onClick={handleSignOut}>
-              Sign out
-            </button>
-          </>
-        ) : (
-          !AUTH_VIEWS.has(shownView) && (
-            <button type="button" onClick={() => goToSignIn()}>
-              Sign in
-            </button>
-          )
+    <PageNavContext.Provider value={navItems}>
+      <main className="app">
+        <Header isHome={view === "home"} onHome={() => setView("home")} />
+        <div className="account-bar">
+          {signedIn ? (
+            <>
+              {role === "ADMIN" && (
+                <>
+                  <Button size="sm" onClick={handleRefreshPlayerData} disabled={refreshing}>
+                    {refreshing ? "Refreshing player data…" : "Refresh player data"}
+                  </Button>
+                  <Tag variant="solid">Admin</Tag>
+                </>
+              )}
+              <Button size="sm" onClick={handleSignOut}>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            !AUTH_VIEWS.has(shownView) && (
+              <Button size="sm" onClick={() => goToSignIn()}>
+                Sign in
+              </Button>
+            )
+          )}
+        </div>
+        {refreshResult && (
+          <p
+            className={refreshResult.ok ? "refresh-result" : "roster-error"}
+            role={refreshResult.ok ? "status" : "alert"}
+          >
+            {refreshResult.text}
+          </p>
         )}
-      </div>
-      {refreshResult && (
-        <p
-          className={refreshResult.ok ? "refresh-result" : "roster-error"}
-          role={refreshResult.ok ? "status" : "alert"}
-        >
-          {refreshResult.text}
-        </p>
-      )}
-      {rosterError && (
-        <p className="roster-error" role="alert">
-          Roster error: {rosterError}
-        </p>
-      )}
-      {content}
-    </main>
+        {rosterError && (
+          <p className="roster-error" role="alert">
+            Roster error: {rosterError}
+          </p>
+        )}
+        {content}
+      </main>
+    </PageNavContext.Provider>
   );
 }
 

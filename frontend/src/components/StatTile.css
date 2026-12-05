@@ -1,0 +1,41 @@
+.stat-group {
+  display: flex;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.stat-tile {
+  min-width: 0;
+}
+
+/* A quiet label over a strong value. */
+.stat-tile-label {
+  color: var(--text);
+}
+
+.stat-tile-value {
+  margin: var(--space-1) 0 0;
+  font-weight: 500;
+  color: var(--text-h);
+}
+
+.stat-tile-md {
+  .stat-tile-label {
+    font-size: var(--font-size-2xs);
+  }
+
+  .stat-tile-value {
+    font-size: var(--font-size-xl);
+  }
+}
+
+.stat-tile-sm {
+  .stat-tile-label {
+    font-size: var(--font-size-3xs);
+    line-height: 1.1;
+  }
+
+  .stat-tile-value {
+    font-size: var(--font-size-lg);
+  }
+}
