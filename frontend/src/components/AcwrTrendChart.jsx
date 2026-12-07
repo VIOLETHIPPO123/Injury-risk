@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { riskLevel, weeklyAcwr } from "../utils/acwr";
+import { riskLevel, WEEK_TYPES, weeklyAcwr } from "../utils/acwr";
 import { acwrTrend } from "../utils/acwrTrend";
+import { Card } from "./ui";
 import "./AcwrTrendChart.css";
 
 // Drawing size in SVG units, about the player page's width, so text draws near its real
@@ -23,9 +24,17 @@ const Y_TICKS = [0, 0.8, 1.3, 1.5];
 
 const format = (acwr) => (acwr === null ? "—" : acwr.toFixed(2));
 
-// "Week 6: 62 snaps, ACWR 1.02"
-function describeWeek({ week, snaps, acwr }) {
-  return `Week ${week}: ${snaps} snaps, ACWR ${format(acwr)}`;
+// "Week 6: 62 snaps, ACWR 1.02", or "Week 9: Out, 0 snaps, ACWR 0.00" for a missed game.
+function describeWeek({ week, snaps, type, acwr }) {
+  const out = type === WEEK_TYPES.MISSED ? "Out, " : "";
+  return `Week ${week}: ${out}${snaps} snaps, ACWR ${format(acwr)}`;
+}
+
+// The x-axis label: "Bye", "Out" for a missed game, otherwise the week ("W6").
+function axisLabel({ week, type }) {
+  if (type === WEEK_TYPES.BYE) return "Bye";
+  if (type === WEEK_TYPES.MISSED) return "Out";
+  return `W${week}`;
 }
 
 // Splits the weeks into runs of consecutive values, so the line breaks at a bye.
@@ -47,14 +56,15 @@ function lineSegments(points) {
 function Chart({ weeks }) {
   const [active, setActive] = useState(null);
 
-  const lastWeek = weeks.length;
+  const count = weeks.length;
   const highest = Math.max(...weeks.map((w) => w.acwr ?? 0));
   // At least 2.0, so the Spiking band always shows; more if a value goes past it.
   const yMax = Math.max(2, Math.ceil((highest + 0.1) * 10) / 10);
-  const x = (week) => PAD.left + (lastWeek === 1 ? PLOT_W / 2 : ((week - 1) / (lastWeek - 1)) * PLOT_W);
+  // By position, not week number: the chart starts at the player's first game.
+  const x = (index) => PAD.left + (count === 1 ? PLOT_W / 2 : (index / (count - 1)) * PLOT_W);
   const y = (acwr) => PAD.top + (1 - acwr / yMax) * PLOT_H;
 
-  const points = weeks.map((w) => ({ ...w, x: x(w.week), y: w.acwr === null ? null : y(w.acwr) }));
+  const points = weeks.map((w, i) => ({ ...w, x: x(i), y: w.acwr === null ? null : y(w.acwr) }));
   const activePoint = points.find((p) => p.week === active);
 
   return (
@@ -85,8 +95,14 @@ function Chart({ weeks }) {
           ))}
           <line className="acwr-trend-baseline" x1={PAD.left} x2={PAD.left + PLOT_W} y1={y(1)} y2={y(1)} />
           {points.map((p) => (
-            <text key={p.week} x={p.x} y={HEIGHT - 10} textAnchor="middle">
-              {p.snaps === null ? "Bye" : `W${p.week}`}
+            <text
+              key={p.week}
+              className={p.type === WEEK_TYPES.MISSED ? "acwr-trend-out" : undefined}
+              x={p.x}
+              y={HEIGHT - 10}
+              textAnchor="middle"
+            >
+              {axisLabel(p)}
             </text>
           ))}
         </g>
@@ -132,12 +148,20 @@ function Chart({ weeks }) {
           }}
         >
           <strong>Week {activePoint.week}</strong>
+          {activePoint.type === WEEK_TYPES.MISSED && <span>Out (missed the game)</span>}
           <span>{activePoint.snaps} snaps</span>
           <span>ACWR {format(activePoint.acwr)}</span>
         </div>
       )}
     </div>
   );
+}
+
+// "Bye", "Out (0)" for a missed game, or the snaps.
+function tableSnaps({ snaps, type }) {
+  if (type === WEEK_TYPES.BYE) return "Bye";
+  if (type === WEEK_TYPES.MISSED) return "Out (0)";
+  return snaps;
 }
 
 // The same data as the chart, for screen readers.
@@ -157,9 +181,9 @@ function DataTable({ weeks }) {
         {weeks.map((w) => (
           <tr key={w.week}>
             <th scope="row">{w.week}</th>
-            <td>{w.snaps === null ? "Bye" : w.snaps}</td>
+            <td>{tableSnaps(w)}</td>
             <td>{format(w.acwr)}</td>
-            <td>{w.snaps === null ? "Bye week" : riskLevel(w.acwr).label}</td>
+            <td>{w.type === WEEK_TYPES.BYE ? "Bye week" : riskLevel(w.acwr).label}</td>
           </tr>
         ))}
       </tbody>
@@ -196,12 +220,12 @@ function AcwrTrendChart({ games, error }) {
   }
 
   return (
-    <section className="acwr-trend" aria-labelledby="acwr-trend-title">
+    <Card as="section" className="acwr-trend" aria-labelledby="acwr-trend-title">
       <div className="acwr-trend-header">
         <h2 id="acwr-trend-title">ACWR trend</h2>
       </div>
       {body}
-    </section>
+    </Card>
   );
 }
 

@@ -62,3 +62,35 @@ describe("benchSuggestions", () => {
     expect(benchSuggestions([SPIKING_RB, otherSpiking, NORMAL_RB])).toHaveLength(1);
   });
 });
+
+describe("benchSuggestions with injured players (DEV-115)", () => {
+  const hurt = (p, availability, injury) => ({ ...p, availability, injury });
+
+  it("suggests benching an injured starter, for the lowest-risk healthy bench player", () => {
+    const starter = hurt(player(6, "Hurt RB", "RB", 50, slot("RB1")), "OUT", "Ankle");
+
+    expect(benchSuggestions([starter, ELEVATED_RB, NORMAL_RB]).map((s) => s.text)).toEqual([
+      "Bench Hurt RB (OUT: Ankle) and start Normal RB.",
+    ]);
+  });
+
+  it("still suggests benching an injured starter when no one can replace him", () => {
+    const starter = hurt(player(6, "Hurt RB", "RB", 50, slot("RB1")), "IR", "Knee");
+
+    expect(benchSuggestions([starter]).map((s) => s.text)).toEqual(["Bench Hurt RB (IR)."]);
+  });
+
+  it("never suggests starting an injured bench player", () => {
+    const hurtBench = hurt(NORMAL_RB, "DOUBTFUL", "Hip");
+
+    expect(benchSuggestions([SPIKING_RB, hurtBench])).toEqual([]);
+    const injuredStarter = hurt(player(6, "Hurt RB", "RB", 50, slot("RB1")), "OUT", "Ankle");
+    expect(benchSuggestions([injuredStarter, hurtBench])[0].benchPlayer).toBeNull();
+  });
+
+  it("treats a questionable bench player as available", () => {
+    const qBench = hurt(NORMAL_RB, "QUESTIONABLE", "Knee");
+
+    expect(benchSuggestions([SPIKING_RB, qBench])[0].benchPlayer).toBe(qBench);
+  });
+});

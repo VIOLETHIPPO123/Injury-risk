@@ -1,0 +1,151 @@
+/*
+ * Design tokens: every color, size, space, radius and shadow in the app, each defined once.
+ * Components and pages use these and never a raw value; tokens.test.js checks that, and that
+ * text meets WCAG AA contrast in both themes. Light mode first, then the dark overrides.
+ */
+:root {
+  /* ---------- Color: text and surfaces ---------- */
+  --text: #6b6375;            /* body text */
+  --text-h: #08060d;          /* headings and strong text */
+  --bg: #fff;                 /* the page, and cards on it */
+  --surface-sunken: #f4f3ec;  /* chips, stat blocks, table stripes */
+  --border: #e5e4e7;
+  --overlay-shadow: rgba(0, 0, 0, 0.12);
+
+  /* ---------- Color: brand ---------- */
+  --accent: #aa3bff;          /* borders, outlines and glows: too light for text on white */
+  --accent-strong: #8a1fe0;   /* accent text and links, and the fill of a solid button */
+  --on-accent: #fff;          /* text on --accent-strong */
+  --accent-bg: rgba(170, 59, 255, 0.1);
+  --accent-border: rgba(170, 59, 255, 0.5);
+  --glow-blue: #3b82f6;       /* the home page's glow */
+
+  /* The home page's four sections. */
+  --section-roster: var(--accent);
+  --section-search: #2563eb;
+  --section-my-roster: #0d9488;
+  --section-about: #db2777;
+
+  /* ---------- Color: risk tiers (utils/acwr.js riskLevel) ---------- */
+  /* Fills and borders: bars, points, edges. */
+  --risk-low: #15803d;
+  --risk-medium: #b45309;
+  --risk-high: #b91c1c;
+  --risk-unknown: #6b7280;
+  /* Text, which also has to read on the tier's tint. */
+  --risk-low-text: #166534;
+  --risk-medium-text: #92400e;
+  --risk-high-text: #b91c1c;
+  --risk-unknown-text: #4b5563;
+  --risk-unknown-fill: #9ca3af;  /* the home page's "no data" bars */
+  --risk-low-bg: #15803d1f;
+  --risk-medium-bg: #b453091f;
+  --risk-high-bg: #b91c1c1f;
+
+  /* ---------- Color: availability (utils/availability.js) ---------- */
+  --injured-bg: #334155;
+  --injured-text: #fff;
+  --injured-bg-soft: #3341551a;
+  --caution-bg: #b45309;
+  --caution-text: #fff;
+
+  /* ---------- Color: messages ---------- */
+  --danger: #b91c1c;
+  --danger-bg: #b91c1c1f;
+
+  /* ---------- Color: the home page's field ---------- */
+  --turf: 22, 163, 74;  /* an rgb triplet, so its alpha can vary */
+  --turf-line: rgba(255, 255, 255, 0.7);
+
+  /* ---------- Type ---------- */
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  --font-2xs: 10px;
+  --font-xs: 12px;
+  --font-sm: 14px;
+  --font-base: 16px;
+  --font-md: 18px;
+  --font-lg: 20px;
+  --font-xl: 24px;
+  --font-2xl: 28px;
+  --font-3xl: 36px;
+  --font-4xl: 56px;
+  --font-display: 48px;  /* a big number, e.g. the player page's ACWR */
+
+  /* ---------- Space ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---------- Shape ---------- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  --shadow:
+    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
+  /* ---------- Layout ---------- */
+  --content-narrow: 480px;   /* a form or a single player */
+  --content-medium: 720px;   /* text pages and the roster */
+  --content-wide: 960px;     /* grids of cards */
+  --app-width: 1126px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #9ca3af;
+    --text-h: #f3f4f6;
+    --bg: #16171d;
+    --surface-sunken: #1f2028;
+    --border: #2e303a;
+    --overlay-shadow: rgba(0, 0, 0, 0.5);
+
+    --accent: #c084fc;
+    --accent-strong: #c084fc;  /* light enough for text already */
+    --on-accent: #16171d;
+    --accent-bg: rgba(192, 132, 252, 0.15);
+    --accent-border: rgba(192, 132, 252, 0.5);
+
+    --section-search: #60a5fa;
+    --section-my-roster: #2dd4bf;
+    --section-about: #f472b6;
+
+    --risk-low: #4ade80;
+    --risk-medium: #fbbf24;
+    --risk-high: #f87171;
+    --risk-unknown: #9ca3af;
+    --risk-low-text: #4ade80;
+    --risk-medium-text: #fbbf24;
+    --risk-high-text: #f87171;
+    --risk-unknown-text: #9ca3af;
+    --risk-unknown-fill: #4b5563;
+    --risk-low-bg: #4ade801f;
+    --risk-medium-bg: #fbbf241f;
+    --risk-high-bg: #f871711f;
+
+    --injured-bg: #cbd5e1;
+    --injured-text: #16171d;
+    --injured-bg-soft: #cbd5e11a;
+    --caution-bg: #fbbf24;
+    --caution-text: #16171d;
+
+    --danger: #f87171;
+    --danger-bg: #f871711f;
+
+    --turf: 34, 197, 94;
+    --turf-line: rgba(255, 255, 255, 0.12);
+
+    --shadow:
+      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  }
+}

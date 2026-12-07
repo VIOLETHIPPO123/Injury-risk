@@ -86,3 +86,10 @@ test("offers Sign in with Google", async () => {
 
   expect(onGoogle).toHaveBeenCalledTimes(1);
 });
+
+test("sign-in keeps a single password field (DEV-120 adds the confirmation to sign-up only)", () => {
+  render(<SignInPage onSignedIn={vi.fn()} onSwitchToSignUp={vi.fn()} />);
+
+  expect(screen.getAllByLabelText(/password/i)).toHaveLength(1);
+  expect(screen.queryByLabelText("Confirm password")).not.toBeInTheDocument();
+});

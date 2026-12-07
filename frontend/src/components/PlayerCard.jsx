@@ -1,5 +1,8 @@
 import "./PlayerCard.css";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
+import { isInjured } from "../utils/availability";
+import { InjuryTag, QuestionableBadge } from "./InjuryTag";
+import { Tag } from "./ui";
 import { isRosterEligible } from "../utils/rosterFormats";
 
 // `roster` ({ ids, isFull, limit, onAdd }) turns on the roster controls: an "On my roster"
@@ -11,17 +14,21 @@ function PlayerCard({
   position,
   snapsLastGame,
   snapsLast4Games,
+  availability,
+  injury,
   onClick,
   roster,
 }) {
   const acwr = calculateAcwr(snapsLastGame, snapsLast4Games);
   const risk = riskLevel(acwr);
+  const status = { availability, injury };
+  const injured = isInjured(status);
   const isRostered = roster?.ids.has(id) ?? false;
   const canAdd = roster && !isRostered && isRosterEligible(position);
 
   return (
     <article
-      className={`player-card risk-${risk.tier}`}
+      className={`player-card ${injured ? "injured" : `risk-${risk.tier}`}`}
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -35,17 +42,25 @@ function PlayerCard({
       <header className="player-card-header">
         <h2>{name}</h2>
         <div className="player-card-tags">
-          <span className="team">{team}</span>
-          <span className="position">{position}</span>
+          <Tag mono className="team">{team}</Tag>
+          <Tag mono className="position">{position}</Tag>
         </div>
       </header>
 
-      <div className={`acwr risk-${risk.tier}`}>
-        <span className="acwr-value">
-          {acwr === null ? "—" : acwr.toFixed(2)}
-        </span>
-        <span className="acwr-label">{risk.label}</span>
-      </div>
+      {/* An injured player isn't a risk score: his tag replaces the ACWR. */}
+      {injured ? (
+        <div className="acwr">
+          <InjuryTag player={status} />
+        </div>
+      ) : (
+        <div className={`acwr risk-${risk.tier}`}>
+          <span className="acwr-value">
+            {acwr === null ? "—" : acwr.toFixed(2)}
+            <QuestionableBadge player={status} />
+          </span>
+          <span className="acwr-label">{risk.label}</span>
+        </div>
+      )}
 
       <dl className="snaps">
         <div>
@@ -58,7 +73,7 @@ function PlayerCard({
         </div>
       </dl>
 
-      {isRostered && <span className="roster-badge">On my roster</span>}
+      {isRostered && <Tag tone="accent" className="roster-badge">On my roster</Tag>}
       {canAdd && (
         <button
           type="button"

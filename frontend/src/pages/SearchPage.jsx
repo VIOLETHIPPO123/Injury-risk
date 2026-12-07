@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import SearchBar from "../components/SearchBar";
 import FilterChips from "../components/FilterChips";
 import PlayerCard from "../components/PlayerCard";
+import { Button, Card, EmptyState, PageLayout } from "../components/ui";
 import { EMPTY_SEARCH, filterPlayers, hasActiveQuery, hasActiveSearch } from "../utils/filterPlayers";
 import { sortByRisk } from "../utils/sortByRisk";
 import "./SearchPage.css";
@@ -13,7 +14,8 @@ const MAX_SUGGESTIONS = 6;
 // `search`/`onSearchChange` let a parent own the query and chips so they survive leaving
 // the page; without them the page keeps its own state. `lockedPositions` restricts results
 // to those positions and hides the position chips. Picking a suggestion or a result card
-// calls `onSelectPlayer`.
+// calls `onSelectPlayer`. With `lockedPositions` it is a search inside another page (the compare
+// panel), so it has a small heading of its own instead of the page layout.
 function SearchPage({
   players = [],
   roster,
@@ -64,71 +66,74 @@ function SearchPage({
     ? "Search a name or pick a team."
     : "Search a name or pick a position/team.";
 
-  return (
-    <section className="search-page">
-      <h1>Search Players</h1>
-
-      <SearchBar
-        value={current.input}
-        onSearch={(input) => update({ input })}
-        onSubmit={(query) => update({ query })}
-        suggestions={suggestions}
-        onSelect={onSelectPlayer}
-      />
-
-      {!lockedPositions && (
-        <FilterChips
-          label="Position"
-          options={positionOptions}
-          selected={current.positions}
-          onChange={(selected) => update({ positions: selected })}
+  const body = (
+    <>
+      <Card className="search-controls">
+        <SearchBar
+          value={current.input}
+          onSearch={(input) => update({ input })}
+          onSubmit={(query) => update({ query })}
+          suggestions={suggestions}
+          onSelect={onSelectPlayer}
         />
-      )}
-      <FilterChips
-        label="Team"
-        options={teamOptions}
-        selected={current.teams}
-        onChange={(selected) => update({ teams: selected })}
-      />
 
-      <div className="search-sort">
-        <button
-          type="button"
-          className={`search-sort-toggle ${current.sortByRisk ? "selected" : ""}`}
-          aria-pressed={current.sortByRisk}
-          onClick={() => update({ sortByRisk: !current.sortByRisk })}
-        >
-          Sort by risk
-        </button>
-        {current.sortByRisk && (
-          <div className="search-sort-order" role="group" aria-label="Sort order">
-            {Object.entries(DIRECTION_LABELS).map(([direction, label]) => (
-              <button
-                key={direction}
-                type="button"
-                className={direction === current.sortDirection ? "selected" : ""}
-                aria-pressed={direction === current.sortDirection}
-                onClick={() => update({ sortDirection: direction })}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        {!lockedPositions && (
+          <FilterChips
+            label="Position"
+            options={positionOptions}
+            selected={current.positions}
+            onChange={(selected) => update({ positions: selected })}
+          />
         )}
-      </div>
+        <FilterChips
+          label="Team"
+          options={teamOptions}
+          selected={current.teams}
+          onChange={(selected) => update({ teams: selected })}
+        />
 
-      <button
-        type="button"
-        className="search-reset"
-        disabled={!isActive}
-        onClick={() => setSearch(EMPTY_SEARCH)}
-      >
-        Reset
-      </button>
+        <div className="search-sort">
+          <button
+            type="button"
+            className={`search-sort-toggle ${current.sortByRisk ? "selected" : ""}`}
+            aria-pressed={current.sortByRisk}
+            onClick={() => update({ sortByRisk: !current.sortByRisk })}
+          >
+            Sort by risk
+          </button>
+          {current.sortByRisk && (
+            <div className="search-sort-order" role="group" aria-label="Sort order">
+              {Object.entries(DIRECTION_LABELS).map(([direction, label]) => (
+                <button
+                  key={direction}
+                  type="button"
+                  className={direction === current.sortDirection ? "selected" : ""}
+                  aria-pressed={direction === current.sortDirection}
+                  onClick={() => update({ sortDirection: direction })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-      {!searching && <p className="search-prompt">{prompt}</p>}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="search-reset"
+          disabled={!isActive}
+          onClick={() => setSearch(EMPTY_SEARCH)}
+        >
+          Reset
+        </Button>
+      </Card>
+
+      {!searching && <EmptyState title={prompt} className="search-prompt" />}
       {searching && filteredPlayers.length === 0 && (
-        <p className="no-results">No players found</p>
+        <EmptyState title="No players found" className="no-results">
+          Try a different name, or fewer filters.
+        </EmptyState>
       )}
       {filteredPlayers.length > 0 && (
         <div className="player-grid">
@@ -142,7 +147,21 @@ function SearchPage({
           ))}
         </div>
       )}
-    </section>
+    </>
+  );
+
+  if (lockedPositions) {
+    return (
+      <section className="search-page search-embedded">
+        <h3 className="search-embedded-title">Search Players</h3>
+        {body}
+      </section>
+    );
+  }
+  return (
+    <PageLayout title="Search Players" width="wide" className="search-page">
+      {body}
+    </PageLayout>
   );
 }
 

@@ -14,8 +14,8 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
 // One game of a player's season: the week it was played and the player's snaps in it (offense,
-// defense and special teams together). A week the player didn't play, a bye included, has no
-// entry. The unique constraint is what guarantees one row per player per week.
+// defense and special teams together). A game his team played without him is stored with 0
+// snaps (see WorkloadSyncJob); a bye has no entry. The unique constraint is what guarantees one row per player per week.
 // The JSON is only the player's id, the week and the snaps, as it was before this was a table.
 @JsonPropertyOrder({"playerId", "week", "snaps"})
 @Entity

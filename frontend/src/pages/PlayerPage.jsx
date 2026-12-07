@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import AcwrTrendChart from "../components/AcwrTrendChart";
-import Button from "../components/Button";
+import { Button, Card, PageLayout, StatGroup, StatTile, Table, Tag } from "../components/ui";
 import InjuryHistory from "../components/InjuryHistory";
-import RosterLink from "../components/RosterLink";
-import { getInjuries } from "../services/injuryService";
+import { InjuryTag, QuestionableBadge } from "../components/InjuryTag";
+import { getInjuries, getLatestInjuryReport } from "../services/injuryService";
 import { getWorkload } from "../services/workloadService";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
+import { isInjured } from "../utils/availability";
 import { compareVerdict, comparisonRows } from "../utils/comparison";
 import {
   compareCandidates,
@@ -47,7 +48,7 @@ function SideBySide({ player, other, onClear }) {
 
   return (
     <section className="side-by-side" aria-label="Side-by-side comparison">
-      <table>
+      <Table>
         <thead>
           <tr>
             <td />
@@ -73,9 +74,9 @@ function SideBySide({ player, other, onClear }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
       <p className="side-by-side-verdict">{compareVerdict(player, other)}</p>
-      <Button onClick={onClear}>Clear comparison</Button>
+      <Button variant="ghost" size="sm" onClick={onClear}>Clear comparison</Button>
     </section>
   );
 }
@@ -92,7 +93,7 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
     <aside className="compare-panel" aria-label="Compare with my roster">
       <div className="compare-panel-header">
         <h2>Compare {group}</h2>
-        <Button onClick={onClose}>Close</Button>
+        <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
       </div>
 
       {compared && (
@@ -112,7 +113,7 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
             );
             const risk = riskLevel(acwr);
             return (
-              <li key={other.id} className={`risk-${risk.tier}`}>
+              <Card as="li" key={other.id} tone={isInjured(other) ? "injured" : risk.tier} className="compare-panel-item">
                 <span className="compare-panel-name">{other.name}</span>
                 <span className="compare-panel-meta">
                   {/* Like My Roster: skip the position when the slot already says it. */}
@@ -120,17 +121,23 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
                     .filter((part, i, parts) => part && (i !== 2 || part !== parts[0]))
                     .join(" · ")}
                 </span>
-                <span className="compare-panel-acwr">
-                  ACWR {acwr === null ? "—" : acwr.toFixed(2)} · {risk.label}
-                </span>
+                {isInjured(other) ? (
+                  <InjuryTag player={other} className="compare-panel-acwr" />
+                ) : (
+                  <span className="compare-panel-acwr">
+                    ACWR {acwr === null ? "—" : acwr.toFixed(2)} · {risk.label}
+                    <QuestionableBadge player={other} />
+                  </span>
+                )}
                 <Button
+                  size="sm"
                   aria-label={`Compare with ${other.name}`}
                   disabled={other.id === comparedId}
                   onClick={() => setCompared(other)}
                 >
                   {other.id === comparedId ? "Comparing" : "Compare"}
                 </Button>
-              </li>
+              </Card>
             );
           })}
         </ul>
@@ -151,6 +158,26 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
   );
 }
 
+// The week of the newest injury report, the same for every player: loaded once per page, and
+// left out if it can't be loaded.
+function useLatestReport() {
+  const [report, setReport] = useState(null);
+
+  useEffect(() => {
+    let ignore = false;
+    getLatestInjuryReport()
+      .then((latest) => {
+        if (!ignore) setReport(latest);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  return report;
+}
+
 // backLabel names wherever onBack returns to (the search page or the team roster).
 function PlayerPage({
   player,
@@ -163,41 +190,38 @@ function PlayerPage({
   const playerId = player?.id;
   const injuries = usePlayerData(getInjuries, playerId);
   const workload = usePlayerData(getWorkload, playerId);
+  const latestReport = useLatestReport();
 
+  const back = { label: backLabel, onClick: onBack };
   if (!player) {
-    return (
-      <section className="player-page">
-        <RosterLink onClick={onBack}>{backLabel}</RosterLink>
-        <h1>No player found.</h1>
-      </section>
-    );
+    return <PageLayout title="No player found." back={back} width="medium" className="player-page" />;
   }
 
   const { name, team, position, snapsLastGame, snapsLast4Games } = player;
   const acwr = calculateAcwr(snapsLastGame, snapsLast4Games);
   const risk = riskLevel(acwr);
   const chronicAvg = snapsLast4Games ? snapsLast4Games / 4 : null;
+  const injured = isInjured(player);
+  const tone = injured ? "injured" : risk.tier;
 
   return (
-    <section className={`player-page risk-${risk.tier}`}>
-      <RosterLink onClick={onBack}>{backLabel}</RosterLink>
-
-      <header className="player-page-header">
-        <h1>{name}</h1>
-        <div className="player-page-tags">
-          <span className="team">{team}</span>
-          <span className="position">{position}</span>
-        </div>
-        <div className="player-page-compare">
-          <Button
-            aria-expanded={compareOpen}
-            onClick={() => setCompareOpen(true)}
-          >
-            Compare
-          </Button>
-        </div>
-      </header>
-
+    <PageLayout
+      title={name}
+      subtitle={
+        <span className="player-page-tags">
+          <Tag mono className="team">{team}</Tag>
+          <Tag mono className="position">{position}</Tag>
+        </span>
+      }
+      back={back}
+      actions={
+        <Button aria-expanded={compareOpen} onClick={() => setCompareOpen(true)}>
+          Compare
+        </Button>
+      }
+      width="medium"
+      className={`player-page tone-${tone}`}
+    >
       {compareOpen && (
         <ComparePanel
           player={player}
@@ -207,37 +231,47 @@ function PlayerPage({
         />
       )}
 
-      <div className={`player-page-acwr risk-${risk.tier}`}>
-        <span className="player-page-acwr-value">
-          {acwr === null ? "—" : acwr.toFixed(2)}
-        </span>
-        <span className="player-page-acwr-label">{risk.label}</span>
-      </div>
+      <div className="player-page-summary">
+        <Card tone={tone} className="player-page-acwr">
+          <span className="player-page-acwr-caption">ACWR</span>
+          {injured ? (
+            <>
+              <InjuryTag player={player} className="player-page-acwr-value" />
+              <span className="player-page-acwr-label">Not expected to play: no ACWR</span>
+            </>
+          ) : (
+            <>
+              <span className="player-page-acwr-value">
+                {acwr === null ? "—" : acwr.toFixed(2)}
+                <QuestionableBadge player={player} />
+              </span>
+              <span className="player-page-acwr-label">{risk.label}</span>
+            </>
+          )}
+        </Card>
 
-      <dl className="player-page-stats">
-        <div>
-          <dt>Last game</dt>
-          <dd>{snapsLastGame}</dd>
-        </div>
-        <div>
-          <dt>Last 4 games</dt>
-          <dd>{snapsLast4Games}</dd>
-        </div>
-        <div>
-          <dt>Last 4 games (avg)</dt>
-          <dd>{chronicAvg === null ? "—" : chronicAvg.toFixed(2)}</dd>
-        </div>
-      </dl>
+        <StatGroup className="player-page-stats">
+          <StatTile label="Last game" value={snapsLastGame} />
+          <StatTile label="Last 4 games" value={snapsLast4Games} />
+          <StatTile label="Last 4 games (avg)" value={chronicAvg === null ? "—" : chronicAvg.toFixed(2)} />
+        </StatGroup>
+      </div>
 
       <AcwrTrendChart games={workload.data} error={workload.error} />
 
-      <InjuryHistory injuries={injuries.data} error={injuries.error} />
+      <InjuryHistory injuries={injuries.data} error={injuries.error}>
+        {latestReport && (
+          <p className="player-page-report-date">
+            Injury data as of the week {latestReport.week} report ({latestReport.season} season).
+          </p>
+        )}
+      </InjuryHistory>
 
       <p className="player-page-note">
-        Note: ACWR (Acute:Chronic Workload Ratio) compares the most recent
-        game's workload
+        ACWR (Acute:Chronic Workload Ratio) compares the most recent game's workload with the
+        average of the last four. A missed game counts as 0 snaps; a bye doesn't count.
       </p>
-    </section>
+    </PageLayout>
   );
 }
 

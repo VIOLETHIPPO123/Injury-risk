@@ -1,0 +1,21 @@
+/* The shared Tag gives the injured colors; this only sets its size where it stands alone. */
+.injury-tag {
+  font-size: var(--font-sm);
+  letter-spacing: 0.02em;
+}
+
+.questionable-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  margin-left: var(--space-1);
+  border-radius: 50%;
+  background: var(--caution-bg);
+  color: var(--caution-text);
+  font-size: 0.75em;
+  font-weight: 700;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: help;
+}

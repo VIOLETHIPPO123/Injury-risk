@@ -86,3 +86,33 @@ describe("comparisonRows", () => {
     expect(tier.riskier).toBeNull();
   });
 });
+
+describe("comparison with injured players (DEV-115)", () => {
+  const hurt = (p, availability, injury) => ({ ...p, availability, injury });
+  const OUT_LOW = hurt(LOW, "OUT", "Hamstring");
+  const IR_HIGH = hurt(HIGH, "IR", "Knee");
+
+  it("never calls an injured player safer, even against a spiking one", () => {
+    expect(compareVerdict(OUT_LOW, HIGH)).toBe("Safer start: High Hal (Low Larry is OUT: Hamstring).");
+    expect(compareVerdict(HIGH, OUT_LOW)).toBe("Safer start: High Hal (Low Larry is OUT: Hamstring).");
+  });
+
+  it("calls neither when both are injured", () => {
+    expect(compareVerdict(OUT_LOW, IR_HIGH)).toBe("Neither is expected to play.");
+  });
+
+  it("shows the injured player's tag instead of his ACWR, and marks him riskier", () => {
+    const [acwr, tier] = comparisonRows(OUT_LOW, HIGH);
+
+    expect(acwr.values).toEqual(["OUT: Hamstring", "1.60"]);
+    expect(acwr.riskier).toBe(0);
+    expect(tier.values).toEqual(["Injured", "Spiking — high risk"]);
+    expect(tier.riskier).toBe(0);
+  });
+
+  it("keeps a questionable player's ACWR", () => {
+    const [acwr] = comparisonRows(hurt(LOW, "QUESTIONABLE", "Knee"), HIGH);
+
+    expect(acwr.values).toEqual(["1.10", "1.60"]);
+  });
+});

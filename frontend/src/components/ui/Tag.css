@@ -1,0 +1,51 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tag-mono {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.tag-neutral {
+  color: var(--text-h);
+  background: var(--surface-sunken);
+}
+
+.tag-accent {
+  color: var(--accent-strong);
+  background: var(--accent-bg);
+}
+
+.tag-low {
+  color: var(--risk-low-text);
+  background: var(--risk-low-bg);
+}
+
+.tag-medium {
+  color: var(--risk-medium-text);
+  background: var(--risk-medium-bg);
+}
+
+.tag-high {
+  color: var(--risk-high-text);
+  background: var(--risk-high-bg);
+}
+
+.tag-injured {
+  color: var(--injured-text);
+  background: var(--injured-bg);
+}
+
+.tag-caution {
+  color: var(--caution-text);
+  background: var(--caution-bg);
+}

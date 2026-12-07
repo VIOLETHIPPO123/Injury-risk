@@ -1,6 +1,6 @@
 import { useState } from "react";
 import PlayerCard from "../components/PlayerCard";
-import RosterLink from "../components/RosterLink";
+import { PageLayout } from "../components/ui";
 import { createFormation } from "../utils/formation";
 import {
   OFFENSE,
@@ -45,10 +45,13 @@ function TeamRosterContent({
     );
 
   return (
-    <section className="team-roster-page">
-      <RosterLink onClick={onBack}>Back to teams</RosterLink>
-      <h1>{team}</h1>
-
+    <PageLayout
+      title={team}
+      subtitle="Starters only, from the newest depth chart."
+      back={{ label: "Back to teams", onClick: onBack }}
+      width="full"
+      className="team-roster-page"
+    >
       <div className="unit-toggle" role="group" aria-label="Lineup unit">
         {UNITS.map((u) => (
           <button
@@ -66,7 +69,7 @@ function TeamRosterContent({
       <div className={`player-grid ${active.id}-formation`}>
         {rows.map(renderRow)}
       </div>
-    </section>
+    </PageLayout>
   );
 }
 

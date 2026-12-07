@@ -1,49 +1,52 @@
-.team-roster-page {
-  text-align: left;
-}
-
-.team-roster-page h1 {
+.team-roster-page .page-title {
   font-family: var(--mono);
-  margin-bottom: 20px;
 }
 
 .team-roster-page .player-grid {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .team-roster-page .formation-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
-.team-roster-page .unit-toggle {
+/* Segmented control, like the search page's sort order. */
+.unit-toggle {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 20px;
   flex-wrap: wrap;
+  gap: var(--space-1);
+  align-self: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
 }
 
-.team-roster-page .unit-toggle-button {
-  padding: 8px 16px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
+.unit-toggle-button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: 6px;
   background: transparent;
-  color: inherit;
-  font-family: var(--mono);
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--font-sm);
   cursor: pointer;
-}
 
-.team-roster-page .unit-toggle-button.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
+  &.active {
+    border-color: var(--border);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }

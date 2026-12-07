@@ -11,7 +11,6 @@ import com.sidelined.backend.repository.JpaPlayerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.scheduling.annotation.Scheduled;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -85,14 +84,6 @@ class InjuryReportSyncJobTest {
         assertEquals(List.of(2024, 2025, 2026), InjuryReportSyncJob.seasonsToLoad(LocalDate.of(2027, 2, 9)));
         assertEquals(List.of(2024, 2025, 2026), InjuryReportSyncJob.seasonsToLoad(LocalDate.of(2027, 8, 31)));
         assertEquals(List.of(2025, 2026, 2027), InjuryReportSyncJob.seasonsToLoad(LocalDate.of(2027, 9, 1)));
-    }
-
-    @Test
-    void runsEveryDayAt2amCentral() throws NoSuchMethodException {
-        Scheduled schedule = InjuryReportSyncJob.class.getMethod("runDaily").getAnnotation(Scheduled.class);
-
-        assertEquals("0 0 2 * * *", schedule.cron());
-        assertEquals("America/Chicago", schedule.zone());
     }
 
     // ---------- Adding and updating ----------
@@ -257,14 +248,6 @@ class InjuryReportSyncJobTest {
 
         // Act and assert
         assertThrows(NflverseUnavailableException.class, job::sync);
-        verify(injuryReportRepository, never()).saveAll(any());
-    }
-
-    @Test
-    void dailyRun_logsAFailureInsteadOfThrowing() {
-        when(nflverse.injuryReports(anyInt())).thenThrow(new NflverseUnavailableException("down"));
-
-        assertDoesNotThrow(job::runDaily);
         verify(injuryReportRepository, never()).saveAll(any());
     }
 }

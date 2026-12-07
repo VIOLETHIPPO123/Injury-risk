@@ -1,53 +1,40 @@
-// import PlayerCard from "../components/PlayerCard";
-
+import { Card, PageLayout } from "../components/ui";
 import { DIVISIONS } from "../data/divisions";
 import "./RostersPage.css";
 
-// function groupByTeam(players) {
-// const byTeam = new Map();
-
-// for (const player of players) {
-// if (!byTeam.has(player.team)) byTeam.set(player.team, []);
-// byTeam.get(player.team).push(player);
-// }
-
-// return [...byTeam.entries()].sort(([teamA], [teamB]) =>
-// teamA.localeCompare(teamB),
-// );
-// }
-
+// Every team, by conference and division. Picking one opens its lineup.
 function RostersPage({ onTeamClick }) {
   return (
-    <section className="rosters-page">
-      <h1>Rosters</h1>
+    <PageLayout title="Rosters" subtitle="Pick a team to see its starters." width="wide" className="rosters-page">
+      <div className="conference-groups">
+        {Object.entries(DIVISIONS).map(([conference, divisions]) => (
+          <Card as="section" className="conference-group" key={conference} aria-label={conference}>
+            <h2>{conference}</h2>
 
-      {Object.entries(DIVISIONS).map(([conference, divisions]) => (
-        <div className="conference-group" key={conference}>
-          <h2>{conference}</h2>
+            {Object.entries(divisions).map(([division, teams]) => (
+              <div className="division-group" key={division}>
+                <h3>
+                  {conference} {division}
+                </h3>
 
-          {Object.entries(divisions).map(([division, teams]) => (
-            <div className="division-group" key={division}>
-              <h3>
-                {conference} {division}
-              </h3>
-
-              <div className="team-buttons">
-                {teams.map((team) => (
-                  <button
-                    key={team}
-                    type="button"
-                    className="team-button"
-                    onClick={() => onTeamClick(team)}
-                  >
-                    {team}
-                  </button>
-                ))}
+                <div className="team-buttons">
+                  {teams.map((team) => (
+                    <button
+                      key={team}
+                      type="button"
+                      className="team-button"
+                      onClick={() => onTeamClick(team)}
+                    >
+                      {team}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ))}
-    </section>
+            ))}
+          </Card>
+        ))}
+      </div>
+    </PageLayout>
   );
 }
 

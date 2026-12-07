@@ -3,7 +3,8 @@ import { expect, test, vi } from "vitest";
 import TeamRosterPage from "./TeamRosterPage";
 
 // A full starting offense: one of each single-count position plus three WRs,
-// matching what utils/formation.js expects to lay out across the two rows.
+// matching what utils/formation.js expects to lay out across the two rows. All
+// starters (depthRank 1), as GET /players sends them.
 const ARI_STARTERS = [
   {
     id: 1,
@@ -12,6 +13,7 @@ const ARI_STARTERS = [
     position: "QB",
     snapsLastGame: 68,
     snapsLast4Games: 253,
+    depthRank: 1,
   },
   {
     id: 2,
@@ -20,6 +22,7 @@ const ARI_STARTERS = [
     position: "RB",
     snapsLastGame: 40,
     snapsLast4Games: 150,
+    depthRank: 1,
   },
   {
     id: 3,
@@ -28,6 +31,7 @@ const ARI_STARTERS = [
     position: "TE",
     snapsLastGame: 55,
     snapsLast4Games: 210,
+    depthRank: 1,
   },
   {
     id: 4,
@@ -36,6 +40,7 @@ const ARI_STARTERS = [
     position: "WR",
     snapsLastGame: 60,
     snapsLast4Games: 230,
+    depthRank: 1,
   },
   {
     id: 5,
@@ -44,6 +49,7 @@ const ARI_STARTERS = [
     position: "WR",
     snapsLastGame: 58,
     snapsLast4Games: 220,
+    depthRank: 1,
   },
   {
     id: 6,
@@ -52,6 +58,7 @@ const ARI_STARTERS = [
     position: "WR",
     snapsLastGame: 30,
     snapsLast4Games: 110,
+    depthRank: 1,
   },
   {
     id: 7,
@@ -60,6 +67,7 @@ const ARI_STARTERS = [
     position: "LT",
     snapsLastGame: 70,
     snapsLast4Games: 280,
+    depthRank: 1,
   },
   {
     id: 8,
@@ -68,6 +76,7 @@ const ARI_STARTERS = [
     position: "LG",
     snapsLastGame: 70,
     snapsLast4Games: 280,
+    depthRank: 1,
   },
   {
     id: 9,
@@ -76,6 +85,7 @@ const ARI_STARTERS = [
     position: "C",
     snapsLastGame: 70,
     snapsLast4Games: 280,
+    depthRank: 1,
   },
   {
     id: 10,
@@ -84,6 +94,7 @@ const ARI_STARTERS = [
     position: "RG",
     snapsLastGame: 70,
     snapsLast4Games: 280,
+    depthRank: 1,
   },
   {
     id: 11,
@@ -92,6 +103,7 @@ const ARI_STARTERS = [
     position: "RT",
     snapsLastGame: 70,
     snapsLast4Games: 280,
+    depthRank: 1,
   },
 ];
 
@@ -166,17 +178,19 @@ test("clicking a different mini player card passes that player's own data, not a
 // Defense tests
 
 // Small factory so the defense fixtures stay readable.
-const defender = (id, name, team, position) => ({
+// depthRank 1 is a starter; the backend sends no rank for a nickel back.
+const defender = (id, name, team, position, depthRank = 1) => ({
   id,
   name,
   team,
   position,
   snapsLastGame: 50,
   snapsLast4Games: 200,
+  depthRank,
 });
 
-// 4-3 front: 4 DL, 3 LB, 3 CB, 2 S. IDs and order follow PlayerService, so the
-// last CB listed (Max Melton) is the nickelback.
+// 4-3 front: 4 DL, 3 LB, 2 CB, 2 S, plus the nickel back (Max Melton), who isn't
+// part of the base defense. IDs and order follow PlayerService.
 const ARI_DEFENSE = [
   defender(365, "Josh Sweat", "ARI", "DE"),
   defender(366, "Roy Lopez", "ARI", "DT"),
@@ -189,10 +203,21 @@ const ARI_DEFENSE = [
   defender(373, "Budda Baker", "ARI", "SS"),
   defender(374, "Andrew Wingard", "ARI", "FS"),
   defender(375, "Denzel Burke", "ARI", "CB"),
-  defender(376, "Max Melton", "ARI", "CB"),
+  defender(376, "Max Melton", "ARI", "CB", null),
 ];
 
-// 3-4 front: 3 DL, 4 LB, 3 CB, 2 S.
+// Backups as the depth chart lists them, ahead of some starters in the data.
+const ARI_DEFENSIVE_BACKUPS = [
+  defender(390, "Backup End", "ARI", "DE", 2),
+  defender(391, "Backup Tackle", "ARI", "DT", 2),
+  defender(392, "Backup Linebacker", "ARI", "LB", 2),
+  defender(393, "Third Linebacker Backup", "ARI", "LB", 3),
+  defender(394, "Backup Corner", "ARI", "CB", 2),
+  defender(395, "Backup Safety", "ARI", "FS", 2),
+  defender(396, "Cut Last Week", "ARI", "SS", null),
+];
+
+// 3-4 front: 3 DL, 4 LB, 2 CB, 2 S, plus the nickel back.
 const DEN_DEFENSE = [
   defender(473, "Zach Allen", "DEN", "DE"),
   defender(474, "D.J. Jones", "DEN", "DT"),
@@ -205,7 +230,7 @@ const DEN_DEFENSE = [
   defender(481, "Talanoa Hufanga", "DEN", "SS"),
   defender(482, "Brandon Jones", "DEN", "FS"),
   defender(483, "Riley Moss", "DEN", "CB"),
-  defender(484, "Ja'Quan McMillian", "DEN", "CB"),
+  defender(484, "Ja'Quan McMillian", "DEN", "CB", null),
 ];
 
 // Reads the player names in one row of a formation, left to right.
@@ -226,7 +251,7 @@ const renderDefense = (team, players) =>
     />,
   );
 
-test("defense view renders every defender for the team and excludes other teams", () => {
+test("defense view renders the team's 11 starters and excludes other teams", () => {
   // Arrange
   const players = [...ARI_DEFENSE, ...DEN_DEFENSE];
 
@@ -234,20 +259,55 @@ test("defense view renders every defender for the team and excludes other teams"
   renderDefense("ARI", players);
 
   // Assert
-  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(
-    ARI_DEFENSE.length,
-  );
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(11);
   expect(screen.queryByText("Pat Surtain II")).not.toBeInTheDocument();
+});
+
+test("defense view leaves out backups, the nickel back and unranked players", () => {
+  // Arrange: the backups come first in the data.
+  const players = [...ARI_DEFENSIVE_BACKUPS, ...ARI_DEFENSE];
+
+  // Act
+  const { container } = renderDefense("ARI", players);
+
+  // Assert
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(11);
+  for (const backup of ARI_DEFENSIVE_BACKUPS) {
+    expect(screen.queryByText(backup.name)).not.toBeInTheDocument();
+  }
+  expect(screen.queryByText("Max Melton")).not.toBeInTheDocument();
+  expect(namesInRow(container, "defense-formation", "top-row")).toEqual([
+    "Garrett Williams",
+    "Andrew Wingard",
+    "Budda Baker",
+    "Denzel Burke",
+  ]);
+});
+
+test("a 3-4 defense with backups still shows exactly 11", () => {
+  // Arrange
+  const players = [
+    defender(490, "Backup Nose", "DEN", "DT", 2),
+    defender(491, "Backup Outside Linebacker", "DEN", "LB", 2),
+    ...DEN_DEFENSE,
+  ];
+
+  // Act
+  const { container } = renderDefense("DEN", players);
+
+  // Assert
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(11);
+  expect(namesInRow(container, "defense-formation", "middle-row")).toHaveLength(4);
+  expect(namesInRow(container, "defense-formation", "bottom-row")).toHaveLength(3);
 });
 
 test("4-3 defense lays out secondary, linebackers, then defensive line in the Madden order", () => {
   // Act
   const { container } = renderDefense("ARI", ARI_DEFENSE);
 
-  // Assert — CB1, nickelback, FS, SS, CB2
+  // Assert — CB, FS, SS, CB
   expect(namesInRow(container, "defense-formation", "top-row")).toEqual([
     "Garrett Williams",
-    "Max Melton",
     "Andrew Wingard",
     "Budda Baker",
     "Denzel Burke",
@@ -273,7 +333,6 @@ test("3-4 defense shows four linebackers and a three-man line", () => {
   // Assert
   expect(namesInRow(container, "defense-formation", "top-row")).toEqual([
     "Pat Surtain II",
-    "Ja'Quan McMillian",
     "Brandon Jones",
     "Talanoa Hufanga",
     "Riley Moss",
@@ -287,16 +346,6 @@ test("3-4 defense shows four linebackers and a three-man line", () => {
     "D.J. Jones",
     "Eyioma Uwazurike",
   ]);
-});
-
-test("the last cornerback in the data lands in the nickel slot, second from the left", () => {
-  // Act
-  const { container } = renderDefense("ARI", ARI_DEFENSE);
-
-  // Assert
-  expect(namesInRow(container, "defense-formation", "top-row")[1]).toBe(
-    "Max Melton",
-  );
 });
 
 test("clicking a defender passes that player's full data to the click handler", () => {
@@ -331,6 +380,7 @@ const specialist = (id, name, team, position) => ({
   position,
   snapsLastGame: 10,
   snapsLast4Games: 40,
+  depthRank: 1,
 });
 
 // Each team has 6 specialists: PK, P, H, PR, KR, LS. IDs and order follow PlayerService.
@@ -450,9 +500,7 @@ test("toggle switches between offense, defense and special teams lineups", () =>
   fireEvent.click(screen.getByRole("button", { name: "Defense" }));
   expect(container.querySelector(".defense-formation")).toBeInTheDocument();
   expect(container.querySelector(".offense-formation")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(
-    ARI_DEFENSE.length,
-  );
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(11);
 
   // Act + Assert: special teams
   fireEvent.click(screen.getByRole("button", { name: "Special Teams" }));
@@ -506,4 +554,30 @@ test("the formation view badges rostered players and offers Add to roster only t
   const lineman = ARI_STARTERS.find((p) => p.position === "LT");
   const ltCard = screen.getByRole("heading", { name: lineman.name }).closest("article");
   expect(within(ltCard).queryByRole("button", { name: /roster/i })).not.toBeInTheDocument();
+});
+
+test("offense shows the starter at each position, not a backup listed before him", () => {
+  // Arrange: a backup quarterback and a fourth receiver come first in the data.
+  const players = [
+    { ...OTHER_TEAM_PLAYER, id: 100, name: "Backup Quarterback", team: "ARI", depthRank: 2 },
+    { ...OTHER_TEAM_PLAYER, id: 101, name: "Fourth Receiver", team: "ARI", position: "WR", depthRank: 2 },
+    ...ARI_STARTERS,
+  ];
+
+  // Act
+  const { container } = render(
+    <TeamRosterPage team="ARI" players={players} onPlayerClick={vi.fn()} />,
+  );
+
+  // Assert
+  expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(ARI_STARTERS.length);
+  expect(screen.queryByText("Backup Quarterback")).not.toBeInTheDocument();
+  expect(screen.queryByText("Fourth Receiver")).not.toBeInTheDocument();
+  expect(namesInRow(container, "offense-formation", "bottom-row")).toEqual([
+    "Marvin Harrison Jr.",
+    "Michael Wilson",
+    "James Conner",
+    "Jacoby Brissett",
+    "Greg Dortch",
+  ]);
 });

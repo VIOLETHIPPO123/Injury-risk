@@ -7,7 +7,6 @@ import com.sidelined.backend.repository.JpaPlayerRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -67,21 +66,10 @@ public class InjuryReportSyncJob {
         this.clock = clock;
     }
 
-    // Every day at 2am Central. A failure is logged and the table left as it was; tomorrow's
-    // run (or an admin's) tries again.
-    @Scheduled(cron = "0 0 2 * * *", zone = "America/Chicago")
-    public void runDaily() {
-        try {
-            sync();
-        } catch (RuntimeException e) {
-            log.error("Daily injury report sync failed", e);
-        }
-    }
-
-    // Also run at startup when the table is empty (NflverseDataLoader). Not part of the admin
-    // refresh (AdminController), which runs the weekly jobs. One run at a time, so two can't both add the same report. Every season is
-    // downloaded before anything is saved, so a failed download (NflverseUnavailableException)
-    // changes nothing.
+    // Run every day at 2am Central (DailyInjurySync), at startup when the table is empty
+    // (NflverseDataLoader), and in an admin's refresh (AdminController). One run at a time, so
+    // two can't both add the same report. Every season is downloaded before anything is saved,
+    // so a failed download (NflverseUnavailableException) changes nothing.
     public synchronized Result sync() {
         List<Integer> seasons = seasonsToLoad(LocalDate.now(clock));
         List<NflverseInjuryReport> downloaded = new ArrayList<>();

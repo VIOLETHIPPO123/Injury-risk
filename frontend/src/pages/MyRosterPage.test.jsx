@@ -255,3 +255,78 @@ describe("bench suggestions", () => {
     expect(screen.queryByText(/Consider starting/)).not.toBeInTheDocument();
   });
 });
+
+// ---------- Availability (DEV-115) ----------
+
+test("an injured player on the roster shows his tag instead of his ACWR; a questionable one keeps it", () => {
+  const out = { ...WILLIAMS, availability: "OUT", injury: "Ankle" };
+  const questionable = { ...PRESCOTT, availability: "QUESTIONABLE", injury: "Knee" };
+  renderPage({ roster: [questionable, out] });
+
+  expect(screen.getByText("OUT: Ankle")).toBeInTheDocument();
+  expect(screen.queryByText(/ACWR 1\.60/)).not.toBeInTheDocument();
+  expect(screen.getByText(/ACWR 1\.00/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Questionable: Knee")).toBeInTheDocument();
+});
+
+test("the lineup suggests benching an injured starter", () => {
+  const out = { ...WILLIAMS, availability: "OUT", injury: "Ankle" };
+  renderPage({ roster: [out, LUEPKE], slotOf: { [LUEPKE.id]: "BENCH" } });
+
+  expect(within(screen.getByRole("list", { name: "Lineup suggestions" })).getByText(
+    "Bench Javonte Williams (OUT: Ankle) and start Hunter Luepke.",
+  )).toBeInTheDocument();
+});
+
+// ---------- Opening a player (DEV-121) ----------
+
+describe("opening a player from My Roster", () => {
+  test("clicking a rostered player opens his page", () => {
+    const onPlayerClick = vi.fn();
+    renderPage({ onPlayerClick });
+
+    fireEvent.click(screen.getByText("Dak Prescott"));
+
+    expect(onPlayerClick).toHaveBeenCalledWith(PRESCOTT);
+  });
+
+  test("clicking elsewhere on his item opens it too", () => {
+    const onPlayerClick = vi.fn();
+    renderPage({ onPlayerClick, notes: { 7: "Monitor snaps" } });
+
+    fireEvent.click(screen.getByText("Monitor snaps"));
+
+    expect(onPlayerClick).toHaveBeenCalledWith(PRESCOTT);
+  });
+
+  test("his name can be reached with Tab and opened with Enter", async () => {
+    const user = (await import("@testing-library/user-event")).default.setup();
+    const onPlayerClick = vi.fn();
+    renderPage({ onPlayerClick });
+
+    await user.tab();
+    while (document.activeElement !== screen.getByRole("button", { name: "Dak Prescott" })) {
+      await user.tab();
+    }
+    await user.keyboard("{Enter}");
+
+    expect(onPlayerClick).toHaveBeenCalledTimes(1);
+    expect(onPlayerClick).toHaveBeenCalledWith(PRESCOTT);
+  });
+
+  test("using the move, edit or remove controls doesn't open the page", () => {
+    const onPlayerClick = vi.fn();
+    const { onMove, onRemove } = renderPage({ onPlayerClick });
+
+    fireEvent.change(screen.getByLabelText("Move Dak Prescott"), { target: { value: "BENCH" } });
+    fireEvent.click(screen.getByLabelText("Move Dak Prescott"));
+    fireEvent.click(screen.getByText("Remove"));
+    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByLabelText("Note"));
+    fireEvent.click(screen.getByText("Cancel"));
+
+    expect(onMove).toHaveBeenCalled();
+    expect(onRemove).toHaveBeenCalled();
+    expect(onPlayerClick).not.toHaveBeenCalled();
+  });
+});

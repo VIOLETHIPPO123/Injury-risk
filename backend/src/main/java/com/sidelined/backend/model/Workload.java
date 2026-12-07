@@ -17,7 +17,7 @@ public record Workload(
     public static final int GAMES = 4;
 
     // The snap counts for a player's season so far: their games' snaps, oldest first, counting
-    // only games they played. The last game is the newest one and the four-game total is the
+    // games they missed as 0 and leaving out byes. The last game is the newest one and the four-game total is the
     // last four, that one included. With fewer than four games both are 0, which means "no
     // ACWR yet": the trend chart has no point before a player's fourth game either, so the
     // two always agree.

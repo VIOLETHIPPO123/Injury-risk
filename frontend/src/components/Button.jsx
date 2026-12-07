@@ -1,8 +1,11 @@
 import "./Button.css";
 
-function Button({ children, onClick, type = "button", ...rest }) {
+// `variant`: "secondary" (the default, a tinted button), "primary" (solid, the page's main
+// action), "ghost" (text only) or "danger". `size`: "md" or "sm".
+function Button({ children, onClick, type = "button", variant = "secondary", size = "md", className = "", ...rest }) {
+  const classes = ["btn", `btn-${variant}`, size === "sm" && "btn-sm", className].filter(Boolean);
   return (
-    <button type={type} className="btn" onClick={onClick} {...rest}>
+    <button type={type} className={classes.join(" ")} onClick={onClick} {...rest}>
       {children}
     </button>
   );

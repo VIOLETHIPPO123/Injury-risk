@@ -1,83 +1,85 @@
-.search-page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+.search-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
 .search-reset {
-  margin-top: 1rem;
-  padding: 6px 16px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.search-reset:disabled {
-  opacity: 0.4;
-  cursor: default;
+  align-self: flex-start;
 }
 
 /* The sort chip, with the order picker on its own line underneath once the sort is on. */
 .search-sort {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .search-sort-toggle {
-  padding: 4px 12px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font-family: var(--mono);
-  font-size: 0.85rem;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--font-sm);
   cursor: pointer;
+
+  &.selected {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
-.search-sort-toggle.selected {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
-}
-
-/* Segmented control: a grey track, the chosen option boxed. */
+/* Segmented control: a sunken track, the chosen option raised. */
 .search-sort-order {
   display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--code-bg);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+
+  button {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-h);
+    font: inherit;
+    font-size: var(--font-sm);
+    cursor: pointer;
+
+    &.selected {
+      border-color: var(--border);
+      background: var(--bg);
+      box-shadow: var(--shadow);
+    }
+  }
 }
 
-.search-sort-order button {
-  padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-h);
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.search-sort-order button.selected {
-  border-color: var(--text-h);
-  background: var(--bg);
-}
-
-.search-prompt,
-.no-results {
-  margin-top: 2rem;
-  color: #666;
-}
-
-/* Fixed-width cards, up to 5 per row; narrower screens fit fewer. */
+/* Fixed-width cards; narrower screens fit fewer per row. */
 .search-page .player-grid {
   grid-template-columns: repeat(auto-fill, 160px);
   justify-content: center;
-  margin-top: 1.5rem;
+}
+
+/* Inside the compare panel: no page frame, so a small heading of its own. */
+.search-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: left;
+}
+
+.search-embedded-title {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-md);
+  color: var(--text-h);
 }

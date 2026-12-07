@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import NavMenu from "./components/NavMenu";
 import WorkloadPulse from "./components/WorkloadPulse";
 import FeatureCards from "./components/FeatureCards";
 import HomeBackdrop from "./components/HomeBackdrop";
@@ -10,6 +9,7 @@ import PlayerPage from "./pages/PlayerPage";
 import MyRosterPage from "./pages/MyRosterPage";
 import AboutPage from "./pages/AboutPage";
 import AcwrInfoPage from "./pages/AcwrInfoPage";
+import AdminPage from "./pages/AdminPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
 import { getPlayers } from "./services/playerService";
@@ -40,15 +40,22 @@ import {
 } from "./utils/rosterFormats";
 import "./App.css";
 import Header from "./components/Header";
+import { NavContext } from "./components/ui";
 
 // Roughly when the header's title animation finishes; the homepage bars start rising then.
 const TITLE_INTRO_MS = 1300;
 
 // Views that need a signed-in user. Opening one signed out shows sign-in instead, and then the
 // view itself once the user signs in (there's no router, so the guard lives in the view switch).
-const PROTECTED_VIEWS = new Set(["my-roster"]);
+const PROTECTED_VIEWS = new Set(["my-roster", "admin"]);
 const AUTH_VIEWS = new Set(["sign-in", "sign-up"]);
 const SESSION_EXPIRED = "Your session has expired. Please sign in again.";
+// What the player page's back button says, by the view it returns to.
+const BACK_LABELS = {
+  search: "Back to search",
+  "team-roster": "Back to team page",
+  "my-roster": "Back to My Roster",
+};
 
 // `oauthResult` is what main.jsx found in the URL on this page load: null, the return from Google
 // sign-in ({ signedIn, returnTo }, the token already stored), or a failed one ({ error }).
@@ -63,7 +70,7 @@ function App({ oauthResult = null }) {
   const [players, setPlayers] = useState([]);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [selectedTeam, setSelectedTeam] = useState(null);
-  // The view PlayerPage's back button returns to: "search" or "team-roster".
+  // The view PlayerPage's back button returns to: "search", "team-roster" or "my-roster".
   const [playerOrigin, setPlayerOrigin] = useState("team-roster");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -208,19 +215,23 @@ function App({ oauthResult = null }) {
     if (PROTECTED_VIEWS.has(view)) setView("home");
   }
 
-  // Admin only: the backend reloads players and snap counts from nflverse, then the app loads
-  // the players again so the new numbers show without a page reload. The button is only drawn
+  // Admin only: the backend reloads players, snap counts, injury reports and availability from
+  // nflverse, then the app loads the players again so the new numbers show without a page reload. The button is only drawn
   // for an admin, but that is a convenience: the backend checks the role on every call.
   async function handleRefreshPlayerData() {
     setRefreshing(true);
     setRefreshResult(null);
     try {
-      const { players: synced, workloads } = await refreshPlayerData();
+      const { players: synced, workloads, injuries, availability } = await refreshPlayerData();
       setPlayers(await getPlayers());
+      const injuryText = injuries && availability
+        ? ` ${injuries.added} new and ${injuries.updated} updated injury reports; ${availability.injuredReserve} on IR, `
+          + `${availability.out} out, ${availability.doubtful} doubtful, ${availability.questionable} questionable.`
+        : "";
       setRefreshResult({
         ok: true,
         text: `Player data refreshed: ${synced.added} new and ${synced.updated} updated players, `
-          + `${workloads.added} new and ${workloads.updated} corrected games.`,
+          + `${workloads.added} new and ${workloads.updated} corrected games.${injuryText}`,
       });
     } catch (err) {
       // An expired session has already sent the user to sign-in.
@@ -335,8 +346,20 @@ function App({ oauthResult = null }) {
     onAdd: signedIn ? handleAddToRoster : () => goToSignIn(),
   };
 
-  // The guard: a protected view shows sign-in until the user signs in.
-  const shownView = PROTECTED_VIEWS.has(view) && !signedIn ? "sign-in" : view;
+  const isAdmin = role === "ADMIN";
+  const navItems = [
+    { label: "Roster", onClick: () => setView("rosters") },
+    { label: "Search", onClick: () => setView("search") },
+    { label: "My Roster", onClick: () => setView("my-roster") },
+    { label: "About", onClick: () => setView("about") },
+    // Only an admin sees the admin page, in the menu or at all.
+    ...(isAdmin ? [{ label: "Inactive rosters", onClick: () => setView("admin") }] : []),
+  ];
+
+  // The guards: a protected view shows sign-in until the user signs in, and the admin page
+  // shows the homepage to anyone else (the backend refuses them anyway).
+  let shownView = PROTECTED_VIEWS.has(view) && !signedIn ? "sign-in" : view;
+  if (shownView === "admin" && !isAdmin) shownView = "home";
 
   let content;
   if (shownView === "sign-in") {
@@ -406,6 +429,7 @@ function App({ oauthResult = null }) {
         onMove={handleMove}
         onUpdate={handleUpdateRosterEntry}
         onRemove={handleRemoveFromRoster}
+        onPlayerClick={(player) => openPlayer(player, "my-roster")}
       />
     );
   } else if (shownView === "player") {
@@ -415,9 +439,11 @@ function App({ oauthResult = null }) {
         players={players}
         rosteredPlayers={rosteredPlayers}
         onBack={() => setView(playerOrigin)}
-        backLabel={playerOrigin === "search" ? "Back to search" : "Back to team page"}
+        backLabel={BACK_LABELS[playerOrigin]}
       />
     );
+  } else if (shownView === "admin") {
+    content = <AdminPage formats={rosterFormats} />;
   } else if (shownView === "about") {
     content = <AboutPage onNavigateToAcwr={() => setView("acwr-info")} />;
   } else if (shownView === "acwr-info") {
@@ -465,18 +491,6 @@ function App({ oauthResult = null }) {
   return (
     <main className="app">
       <Header isHome={view === "home"} onHome={() => setView("home")} />
-      {/* Sub-pages only: the homepage's feature cards already lead everywhere. */}
-      {view !== "home" && (
-        <NavMenu
-          items={[
-            { label: "Roster", onClick: () => setView("rosters") },
-            { label: "Search", onClick: () => setView("search") },
-            { label: "My Roster", onClick: () => setView("my-roster") },
-            { label: "About", onClick: () => setView("about") },
-          ]}
-        />
-      )}
-      {/* After the menu, which stays right under the header on every sub-page. */}
       <div className="account-bar">
         {signedIn ? (
           <>
@@ -513,7 +527,8 @@ function App({ oauthResult = null }) {
           Roster error: {rosterError}
         </p>
       )}
-      {content}
+      {/* Each sub-page's layout shows the menu; the homepage's feature cards already lead everywhere. */}
+      <NavContext.Provider value={shownView === "home" ? null : navItems}>{content}</NavContext.Provider>
     </main>
   );
 }

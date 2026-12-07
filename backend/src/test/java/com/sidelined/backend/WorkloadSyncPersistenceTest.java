@@ -5,6 +5,7 @@ import com.sidelined.backend.model.Player;
 import com.sidelined.backend.model.Position;
 import com.sidelined.backend.model.Workload;
 import com.sidelined.backend.model.WorkloadEntry;
+import com.sidelined.backend.model.WorkloadWeek;
 import com.sidelined.backend.repository.JpaPlayerRepository;
 import com.sidelined.backend.repository.JpaWorkloadRepository;
 import com.sidelined.backend.service.NflverseClient;
@@ -69,7 +70,7 @@ class WorkloadSyncPersistenceTest {
     private void nflverseHasAllensGames(int season, int... snapsByWeek) {
         List<SnapCount> snapCounts = new ArrayList<>();
         for (int i = 0; i < snapsByWeek.length; i++) {
-            snapCounts.add(new SnapCount(ALLEN_PFR, "Josh Allen", season, i + 1, snapsByWeek[i]));
+            snapCounts.add(new SnapCount(ALLEN_PFR, "Josh Allen", "BUF", season, i + 1, snapsByWeek[i]));
         }
         when(nflverse.snapCounts()).thenReturn(snapCounts);
     }
@@ -142,10 +143,10 @@ class WorkloadSyncPersistenceTest {
 
         // Assert: what GET /players shows, against what GET /players/{id}/workload returns.
         Player allen = allen();
-        List<WorkloadEntry> history = workloadService.getWorkload(allenId);
-        int lastGame = history.get(history.size() - 1).getSnaps();
+        List<WorkloadWeek> history = workloadService.getWorkload(allenId);
+        int lastGame = history.get(history.size() - 1).snaps();
         int lastFour = history.subList(history.size() - 4, history.size()).stream()
-            .mapToInt(WorkloadEntry::getSnaps).sum();
+            .mapToInt(WorkloadWeek::snaps).sum();
         assertEquals(73, allen.getSnapsLastGame());
         assertEquals(40 + 66 + 58 + 73, allen.getSnapsLast4Games());
         assertEquals(lastGame, allen.getSnapsLastGame());
@@ -166,14 +167,14 @@ class WorkloadSyncPersistenceTest {
 
         // Assert: last season's rows are still stored, but the history starts over.
         assertEquals(List.of(55),
-            workloadService.getWorkload(allenId).stream().map(WorkloadEntry::getSnaps).toList());
+            workloadService.getWorkload(allenId).stream().map(WorkloadWeek::snaps).toList());
         assertEquals(4, workloadRepository.findBySeason(SEASON).stream()
             .filter(entry -> entry.getPlayerId().equals(allenId)).count());
         assertEquals(0, allen().getSnapsLast4Games());
     }
 
     @Test
-    void storedHistory_hasTheSameJsonShapeAsBefore() {
+    void storedHistory_hasTheSameJsonShapeAsBefore_plusEachWeeksType() {
         // Arrange
         nflverseHasAllensGames(SEASON, 60, 62);
         job.sync();
@@ -183,7 +184,7 @@ class WorkloadSyncPersistenceTest {
         String body = JsonMapper.builder().build().writeValueAsString(workloadService.getWorkload(allenId));
 
         // Assert
-        assertEquals("[{\"playerId\":" + allenId + ",\"week\":1,\"snaps\":60},"
-            + "{\"playerId\":" + allenId + ",\"week\":2,\"snaps\":62}]", body);
+        assertEquals("[{\"playerId\":" + allenId + ",\"week\":1,\"snaps\":60,\"type\":\"PLAYED\"},"
+            + "{\"playerId\":" + allenId + ",\"week\":2,\"snaps\":62,\"type\":\"PLAYED\"}]", body);
     }
 }

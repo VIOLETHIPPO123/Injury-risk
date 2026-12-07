@@ -1,7 +1,15 @@
 // Lays out a unit's players from a formation definition (see formationDefinitions.js).
 // A definition is a list of named rows, each a list of slots:
 //   { rows: [{ name: "top-row", slots: [Slot.pick(position), ...] }, ...] }
-// This file knows nothing about football positions.
+// This file knows nothing about football positions. Only starters are laid out: players whose
+// depthRank (their place on the depth chart at their position) is 1. Backups and players with
+// no rank are left out.
+
+const STARTER = 1;
+
+function starters(players) {
+  return players.filter((player) => player.depthRank === STARTER);
+}
 
 function groupByPosition(players) {
   const byPosition = {};
@@ -29,12 +37,12 @@ function centerBetween(edges, middle) {
 // Factory: these methods are the only place slot strategies are created; definitions
 // call them instead of building slot objects by hand.
 const Slot = {
-  // The nth player at a position (the first by default).
+  // The nth starter at a position (the first by default).
   pick: (position, nth = 0) => ({
     resolve: (byPosition) => [byPosition[position]?.[nth]],
   }),
 
-  // Every player at a position from index `start` on, however many there are.
+  // Every starter at a position from index `start` on, however many there are.
   from: (position, start = 0) => ({
     resolve: (byPosition) => (byPosition[position] ?? []).slice(start),
   }),
@@ -46,9 +54,9 @@ const Slot = {
   }),
 };
 
-// Returns the definition's rows in order, each with the players its slots found.
+// Returns the definition's rows in order, each with the starters its slots found.
 function createFormation(players, formation) {
-  const byPosition = groupByPosition(players);
+  const byPosition = groupByPosition(starters(players));
 
   return formation.rows.map((row) => ({
     name: row.name,

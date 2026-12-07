@@ -17,6 +17,7 @@ const PLAYERS = [
     position: "QB",
     snapsLastGame: 68,
     snapsLast4Games: 253,
+    depthRank: 1,
   },
 ];
 
@@ -98,6 +99,7 @@ beforeEach(() => {
       if (url.endsWith("/me")) return jsonResponse(200, { role: "USER" });
       if (url.endsWith("/injuries")) return jsonResponse(200, []);
       if (url.endsWith("/workload")) return jsonResponse(200, []);
+      if (url.endsWith("/injuries/latest-report")) return jsonResponse(200, { season: 2026, week: 13 });
       throw new Error(`Unexpected request: ${method} ${url}`);
     }),
   );
@@ -276,18 +278,19 @@ describe("navigation menu", () => {
     expect(screen.getByRole("menuitem", { name: "Roster" })).toBeInTheDocument();
   });
 
-  it("sits in the same spot on every sub-page, right after the header", async () => {
+  it("is part of the one page layout every sub-page uses", async () => {
     const user = userEvent.setup();
     await renderHome();
-    const menuSpot = () => document.querySelector("main.app > header").nextElementSibling;
+    const layout = () => document.querySelector("main.app > section.page");
 
     for (const label of ["Roster", "Search", "My Roster", "About"]) {
       await user.click(homeTitle());
       await user.click(featureCard(label));
-      expect(menuSpot()).toContainElement(menuToggle());
+      expect(layout()).toContainElement(menuToggle());
+      expect(screen.getAllByRole("button", { name: "Toggle navigation menu" })).toHaveLength(1);
     }
     await user.click(screen.getByRole("button", { name: /what is acwr/i }));
-    expect(menuSpot()).toContainElement(menuToggle());
+    expect(layout()).toContainElement(menuToggle());
   });
 
   it.each([
@@ -575,6 +578,20 @@ describe("opening a player and going back", () => {
     await user.click(screen.getByRole("button", { name: "Back to team page" }));
 
     expect(screen.getByRole("heading", { level: 1, name: "ARI" })).toBeInTheDocument();
+  });
+
+  it("returns to My Roster when the player was opened from it", async () => {
+    savedEntries = [{ id: 1, playerId: 7, slot: "QB", note: "" }];
+    const user = userEvent.setup();
+    await renderHome(PLAYERS);
+
+    await openMyRosterPage();
+    await user.click(await screen.findByRole("button", { name: "Jacoby Brissett" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Jacoby Brissett" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Back to My Roster" }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "My Roster" })).toBeInTheDocument();
   });
 
   it("uses the latest origin after opening players from both places", async () => {
@@ -898,11 +915,43 @@ describe("signing in and the My Roster guard", () => {
     expect(screen.queryByRole("button", { name: "Refresh player data" })).not.toBeInTheDocument();
   });
 
+  test("only an admin has the Inactive rosters menu item, and it opens the admin page", async () => {
+    backendWith("ADMIN", () => jsonResponse(200, {}));
+    const realFetch = fetch.getMockImplementation();
+    fetch.mockImplementation((url, options) =>
+      url.includes("/admin/rosters/inactive") ? jsonResponse(200, []) : realFetch(url, options));
+    const user = userEvent.setup();
+    await renderHome(PLAYERS);
+    await screen.findByRole("button", { name: "Refresh player data" });
+
+    await user.click(featureCard("About"));
+    await user.click(menuToggle());
+    await user.click(screen.getByRole("menuitem", { name: "Inactive rosters" }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Inactive rosters" })).toBeInTheDocument();
+    expect(await screen.findByText("No rosters inactive for more than 60 days.")).toBeInTheDocument();
+  });
+
+  test("a non-admin has no Inactive rosters menu item", async () => {
+    backendWith("USER", () => jsonResponse(403, { error: "Admins only" }));
+    const user = userEvent.setup();
+    await renderHome(PLAYERS);
+
+    await user.click(featureCard("About"));
+    await user.click(menuToggle());
+
+    expect(screen.getByRole("menuitem", { name: "Search" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Inactive rosters" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Inactive rosters" })).not.toBeInTheDocument();
+  });
+
   test("an admin's Refresh player data runs the refresh, reloads the players and says what changed", async () => {
     backendWith("ADMIN", () =>
       jsonResponse(200, {
         players: { added: 3, updated: 12, skipped: 1, defensesAdded: 0 },
         workloads: { added: 1400, updated: 2, unmatched: 60 },
+        injuries: { added: 40, updated: 5, unmatched: 300 },
+        availability: { updated: 25, injuredReserve: 240, out: 60, doubtful: 10, questionable: 90 },
       }),
     );
     const user = userEvent.setup();
@@ -912,7 +961,8 @@ describe("signing in and the My Roster guard", () => {
     await user.click(await screen.findByRole("button", { name: "Refresh player data" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Player data refreshed: 3 new and 12 updated players, 1400 new and 2 corrected games.",
+      "Player data refreshed: 3 new and 12 updated players, 1400 new and 2 corrected games. "
+        + "40 new and 5 updated injury reports; 240 on IR, 60 out, 10 doubtful, 90 questionable.",
     );
     expect(refreshCalls()).toHaveLength(1);
     expect(refreshCalls()[0][1]).toEqual({

@@ -3,6 +3,7 @@ package com.sidelined.backend.service;
 import com.sidelined.backend.exception.PlayerNotFoundException;
 import com.sidelined.backend.model.Injury;
 import com.sidelined.backend.model.InjuryStatus;
+import com.sidelined.backend.repository.InjuryReportRepository;
 import com.sidelined.backend.repository.InjuryRepository;
 import com.sidelined.backend.repository.PlayerRepository;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,8 @@ class InjuryServiceTest {
 
     private final InjuryRepository injuryRepository = mock(InjuryRepository.class);
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
-    private final InjuryService injuryService = new InjuryService(injuryRepository, playerRepository);
+    private final InjuryReportRepository injuryReportRepository = mock(InjuryReportRepository.class);
+    private final InjuryService injuryService = new InjuryService(injuryRepository, playerRepository, injuryReportRepository);
 
     @Test
     void getInjuries_returnsNewestFirst_bySeasonThenWeek() {

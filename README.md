@@ -224,15 +224,26 @@ The `players` table is filled from [nflverse](https://github.com/nflverse/nflver
 everyone on a team's current depth chart, plus one `DEF` row per team. It runs every Tuesday at 2pm Central,
 and at startup if the table is empty (the first start takes a few seconds longer and needs internet access).
 Players are matched on `gsis_id`, so a run updates rows in place and never changes an id.
+Each run also stores every player's `depth_rank` at their position (1 is the starter), and clears it for anyone no
+longer on a depth chart. The team pages lay out only rank-1 players. A nickel back gets no rank, since he isn't in
+the base defense. The sync logs any team whose base defense doesn't come to 11 starters.
 
 Right after it, `WorkloadSyncJob` loads the current season's snap counts from nflverse into `workload_entries`
 (one row per player per week) and recalculates every player's two snap-count columns from them. It too runs at
 startup if its table is empty; that first load is about 12,000 rows, so allow it a minute or two. A player needs
 four games before they have an ACWR, on the player page and on the trend chart alike.
 
-An admin can run both jobs at any time with the **Refresh player data** button next to Sign out, which calls
-`POST /admin/players/refresh`. The button only shows for an admin, and the endpoint checks the role itself: a
-signed-in non-admin gets 403 and a request with no token gets 401.
+A game the player's team played without him is stored as **0 snaps**, from his first game of the season on, so it
+counts toward his ACWR (his first game back shows the spike). His team each week comes from nflverse's weekly
+rosters, so a traded player's missed games follow the team he was on at the time, and a week he was cut doesn't
+count. A team counts as having played a week once that game's snap counts are published, so a game that has just
+ended doesn't mark everyone as missing it. A bye has no row. `GET /players/{id}/workload` returns every week from the
+player's first game, each `PLAYED`, `MISSED` (0 snaps) or `BYE` (no snaps), and the chart labels them "Out" and "Bye".
+
+An admin can run every job at any time with the **Refresh player data** button next to Sign out, which calls
+`POST /admin/players/refresh`: players, then snap counts, injury reports and availability, in that order. The
+button only shows for an admin, and the endpoint checks the role itself: a signed-in non-admin gets 403 and a
+request with no token gets 401.
 
 **Making an account an admin:** sign in with it once (that creates its `profiles` row), then in the Supabase
 Table Editor open `profiles`, find the row whose `id` is the user's id (Authentication > Users lists them by
@@ -244,8 +255,50 @@ Central, and at startup (after the players) if the table is empty; that first lo
 are matched to players on `gsis_id`. Reports for players not in `players` (mostly ones no longer on a depth chart)
 aren't stored; each run logs how many there were.
 
+Right after it, `AvailabilitySyncJob` sets each player's `availability` and `current_injury`:
+
+| Availability | From |
+|---|---|
+| `IR` | His status in the newest week of nflverse's weekly rosters is `RES` (injured reserve, PUP or non-football injury) |
+| `OUT`, `DOUBTFUL`, `QUESTIONABLE` | His game status on the current week's injury report. A rest day or personal matter ("Not injury related") doesn't count |
+| `AVAILABLE` | Everyone else, including a player who has just come off IR |
+
+Players on IR drop off the weekly report, so an IR player's latest injury stays **Active** in his injury history.
+IR, Out and Doubtful players show an injury tag instead of an ACWR everywhere, sort to the bottom of the risk sort,
+are never suggested as starters and never win a comparison. `GET /injuries/latest-report` gives the week of the
+newest report (`{ "season": 2026, "week": 13 }`); the player page shows it. nflverse's injury file has no report
+dates, so the page names the week.
+
+**After upgrading,** the first start fills the new columns once: the player sync runs if no player has a depth chart
+rank yet, and the availability job if no player has an availability yet. That start takes a few minutes longer.
+
+### Cleaning up inactive rosters
+
+Each user's `profiles.last_active_at` moves on with their signed-in requests, at most once a day. At startup, a
+profile from before this existed gets the current time, so no one counts as inactive the day it ships. An admin's
+**Inactive rosters** page (in the menu, for admins only) lists users away longer than a threshold (60 days by
+default) with their last-active date, roster size and format.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /admin/rosters/inactive?days=60` | The list, longest inactive first |
+| `DELETE /admin/rosters/{profileId}?days=60` | Deletes that user's roster entries and format choice in one transaction, and writes one row to `admin_audit_log` (who, whose, when, how many entries) |
+
+The delete answers 401 without a token, 403 for a non-admin, 404 for an unknown user and 409 for a user active within
+the threshold. It never deletes the Supabase sign-in account (that needs the service-role key, which stays out of the
+app) or the profile, so a returning user starts over with an empty roster.
+
 Tests and GitHub Actions don't need any of this: `./mvnw test` uses an in-memory H2 database
 (the `test` profile in `backend/src/test/resources/application-test.properties`).
+
+## Frontend design system
+
+Every color, size, space, radius and shadow is a token in `frontend/src/styles/tokens.css`, defined once for light
+mode and once for dark. `src/styles/tokens.test.js` fails the build if any other file writes a raw color, or if a
+text color misses WCAG AA contrast (4.5:1) on its background in either theme. The shared pieces are in
+`src/components/ui`: `PageLayout` (the frame every sub-page uses: the menu, a back link, the title area and the
+content width), `Card`, `StatTile`, `Tag`, `Button` (secondary, primary, ghost, danger), `Table` (scrolls inside its
+own box on a phone) and `EmptyState`. A new page starts from `PageLayout` and these, not one-off styles.
 
 ## Google sign-in: one-time setup
 

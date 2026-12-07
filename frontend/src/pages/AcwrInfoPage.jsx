@@ -1,4 +1,4 @@
-import RosterLink from "../components/RosterLink";
+import { Card, PageLayout } from "../components/ui";
 import "./AcwrInfoPage.css";
 
 // Mirrors the tiers in utils/acwr.js's riskLevel() — kept as display copy here
@@ -32,29 +32,26 @@ const RISK_SCALE = [
 
 const DATA_SOURCES = [
   {
-    name: "Player and snap-count data (current build)",
-    detail:
-      "Illustrative placeholder data for development. Real rosters and snap counts have not been wired in yet.",
-  },
-  {
     name: "nflverse",
     detail:
-      "Planned source for real play-by-play and snap-count data once live data is integrated.",
+      "Every player, their team and depth chart spot, their snap counts game by game, and their weekly roster status, refreshed every week of the season.",
   },
   {
     name: "Public NFL injury reports",
     detail:
-      "Planned source for injury history used to validate and refine the risk model.",
+      "The official weekly reports (Out, Doubtful, Questionable), as nflverse publishes them: the source of each player's injury history and whether he's expected to play.",
   },
 ];
 
 function AcwrInfoPage({ onBack }) {
   return (
-    <section className="acwr-info-page">
-      <RosterLink onClick={onBack}>← Back to About</RosterLink>
-      <h1>Understanding ACWR</h1>
-
-      <div className="acwr-explainer">
+    <PageLayout
+      title="Understanding ACWR"
+      back={{ label: "← Back to About", onClick: onBack }}
+      width="medium"
+      className="acwr-info-page"
+    >
+      <Card className="acwr-explainer">
         <p>
           ACWR stands for <strong>Acute:Chronic Workload Ratio</strong>. In
           plain terms, it compares how hard a player worked in their{" "}
@@ -73,28 +70,37 @@ function AcwrInfoPage({ onBack }) {
           something changed — either a big workload spike, or the player
           easing back in after time away.
         </p>
-      </div>
+        <p>
+          A game the player's team played without him counts as <strong>0 snaps</strong>, so
+          his first game back shows the spike. A bye week doesn't count at all. Players on
+          IR, Out or Doubtful show an injury tag instead of a score.
+        </p>
+      </Card>
 
-      <h2>The risk scale</h2>
-      <ul className="acwr-scale">
-        {RISK_SCALE.map((step) => (
-          <li key={step.label} className={`acwr-scale-item risk-${step.tier}`}>
-            <span className="acwr-scale-range">{step.range}</span>
-            <span className="acwr-scale-label">{step.label}</span>
-            <span className="acwr-scale-detail">{step.detail}</span>
-          </li>
-        ))}
-      </ul>
+      <section aria-labelledby="acwr-scale-title">
+        <h2 id="acwr-scale-title">The risk scale</h2>
+        <ul className="acwr-scale">
+          {RISK_SCALE.map((step) => (
+            <Card as="li" key={step.label} tone={step.tier} className="acwr-scale-item">
+              <span className="acwr-scale-range">{step.range}</span>
+              <span className={`acwr-scale-label tone-${step.tier}`}>{step.label}</span>
+              <span className="acwr-scale-detail">{step.detail}</span>
+            </Card>
+          ))}
+        </ul>
+      </section>
 
-      <h2>Where our data comes from</h2>
-      <ul className="data-sources">
-        {DATA_SOURCES.map((source) => (
-          <li key={source.name}>
-            <strong>{source.name}</strong> — {source.detail}
-          </li>
-        ))}
-      </ul>
-    </section>
+      <section aria-labelledby="data-sources-title">
+        <h2 id="data-sources-title">Where our data comes from</h2>
+        <Card as="ul" className="data-sources">
+          {DATA_SOURCES.map((source) => (
+            <li key={source.name}>
+              <strong>{source.name}</strong> — {source.detail}
+            </li>
+          ))}
+        </Card>
+      </section>
+    </PageLayout>
   );
 }
 

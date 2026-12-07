@@ -11,7 +11,8 @@ import java.util.Locale;
 //    different body part.
 //  - Games missed: the weeks of the injury the player was listed Out.
 //  - Status: Active if the injury is on the current week's report as Out or Doubtful,
-//    Recovering if it is on it with any other status, Recovered if it isn't on it.
+//    Recovering if it is on it with any other status, Recovered if it isn't on it. A player on
+//    injured reserve drops off the weekly report, so for him the latest injury stays Active.
 // Rows that aren't an injury (no injury given, or "Not injury related - resting player") are
 // left out.
 public final class InjuryHistory {
@@ -31,6 +32,13 @@ public final class InjuryHistory {
     // The player's injuries, oldest first. Each takes the id of its first report row, so it keeps
     // the same id as later weeks are added to it.
     public static List<Injury> of(Long playerId, List<InjuryReport> reports, ReportWeek current) {
+        return of(playerId, reports, current, false);
+    }
+
+    // The same, for a player who may be on injured reserve (onReserve), whose latest injury then
+    // stays Active.
+    public static List<Injury> of(Long playerId, List<InjuryReport> reports, ReportWeek current,
+                                  boolean onReserve) {
         List<InjuryReport> rows = reports.stream()
             .filter(InjuryHistory::isInjury)
             .sorted(Comparator.comparingInt(InjuryReport::getSeason).thenComparingInt(InjuryReport::getWeek))
@@ -48,10 +56,17 @@ public final class InjuryHistory {
         if (!spell.isEmpty()) {
             injuries.add(injury(playerId, spell, current));
         }
+        if (onReserve && !injuries.isEmpty()) {
+            Injury latest = injuries.remove(injuries.size() - 1);
+            injuries.add(new Injury(latest.id(), latest.playerId(), latest.season(), latest.week(),
+                latest.bodyPart(), latest.type(), latest.gamesMissed(), InjuryStatus.ACTIVE));
+        }
         return injuries;
     }
 
-    private static boolean isInjury(InjuryReport row) {
+    // Whether a report row is about an injury: it names one, and it isn't a rest day or
+    // personal matter ("Not injury related - resting player").
+    public static boolean isInjury(InjuryReport row) {
         return row.getPrimaryInjury() != null
             && !row.getPrimaryInjury().toLowerCase(Locale.ROOT).startsWith(NOT_AN_INJURY);
     }

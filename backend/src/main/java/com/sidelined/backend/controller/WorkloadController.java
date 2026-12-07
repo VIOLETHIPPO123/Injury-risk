@@ -1,6 +1,6 @@
 package com.sidelined.backend.controller;
 
-import com.sidelined.backend.model.WorkloadEntry;
+import com.sidelined.backend.model.WorkloadWeek;
 import com.sidelined.backend.service.WorkloadService;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -14,9 +14,10 @@ public class WorkloadController {
         this.workloadService = workloadService;
     }
 
-    // A player's games this season, in week order. A week they didn't play has no entry.
+    // A player's season week by week, from his first game: [{ playerId, week, snaps, type }],
+    // type PLAYED, MISSED (0 snaps) or BYE (snaps null).
     @GetMapping("/players/{playerId}/workload")
-    public List<WorkloadEntry> getWorkload(@PathVariable Long playerId) {
+    public List<WorkloadWeek> getWorkload(@PathVariable Long playerId) {
         return workloadService.getWorkload(playerId);
     }
 }
