@@ -17,7 +17,7 @@ describe("AcwrInfoPage", () => {
   it("renders the risk scale with all four tiers", () => {
     render(<AcwrInfoPage onBack={vi.fn()} />);
 
-    expect(screen.getByText("Ramping up")).toBeInTheDocument();
+    expect(screen.getByText("Light workload")).toBeInTheDocument();
     expect(screen.getByText("Normal workload")).toBeInTheDocument();
     expect(screen.getByText("Slightly elevated")).toBeInTheDocument();
     expect(screen.getByText("Spiking — high risk")).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe("AcwrInfoPage", () => {
     const onBack = vi.fn();
     render(<AcwrInfoPage onBack={onBack} />);
 
-    screen.getByRole("button", { name: "← Back to About" }).click();
+    screen.getByRole("button", { name: "Back to About" }).click();
 
     expect(onBack).toHaveBeenCalledTimes(1);
   });

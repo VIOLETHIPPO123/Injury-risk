@@ -10,6 +10,20 @@ import "./SearchPage.css";
 const DIRECTION_LABELS = { desc: "Highest risk first", asc: "Lowest risk first" };
 
 const MAX_SUGGESTIONS = 6;
+// How many result cards show at first, and how many more each "Show more" adds.
+export const PAGE_SIZE = 48;
+
+// The positions a fantasy manager picks from, first; the rest wait behind "More positions".
+const FANTASY_POSITIONS = ["QB", "RB", "WR", "TE", "PK", "DEF"];
+// The data's codes, as a fantasy manager knows them: a place kicker is a K.
+const POSITION_LABELS = { PK: "K" };
+const POSITION_NAMES = {
+  QB: "Quarterback", RB: "Running back", FB: "Fullback", WR: "Wide receiver", TE: "Tight end",
+  PK: "Kicker", DEF: "Team defense", P: "Punter", LS: "Long snapper", H: "Holder",
+  PR: "Punt returner", KR: "Kick returner", LT: "Left tackle", LG: "Left guard", C: "Center",
+  RG: "Right guard", RT: "Right tackle", DE: "Defensive end", DT: "Defensive tackle",
+  LB: "Linebacker", CB: "Cornerback", FS: "Free safety", SS: "Strong safety",
+};
 
 // `search`/`onSearchChange` let a parent own the query and chips so they survive leaving
 // the page; without them the page keeps its own state. `lockedPositions` restricts results
@@ -63,8 +77,18 @@ function SearchPage({
     current.teams.length > 0 ||
     current.sortByRisk;
   const prompt = lockedPositions
-    ? "Search a name or pick a team."
-    : "Search a name or pick a position/team.";
+    ? "Type a player's name, or pick a team."
+    : "Type a player's name, or pick a position or team.";
+
+  // The results show a page at a time; a new search starts again at the first page.
+  const searchKey = JSON.stringify(effectiveSearch);
+  const [shown, setShown] = useState({ key: searchKey, count: PAGE_SIZE });
+  const shownCount = shown.key === searchKey ? shown.count : PAGE_SIZE;
+  const visiblePlayers = filteredPlayers.slice(0, shownCount);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilters = positions.length + current.teams.length;
+  const countText = `${filteredPlayers.length} ${filteredPlayers.length === 1 ? "player" : "players"}`
+    + (current.sortByRisk ? ` · ${DIRECTION_LABELS[current.sortDirection].toLowerCase()}` : "");
 
   const body = (
     <>
@@ -77,20 +101,35 @@ function SearchPage({
           onSelect={onSelectPlayer}
         />
 
-        {!lockedPositions && (
+        {/* On a phone the filters fold away behind this button, so results aren't pushed off screen. */}
+        <button
+          type="button"
+          className="search-filters-toggle"
+          aria-expanded={filtersOpen}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          Filters{activeFilters > 0 ? ` (${activeFilters})` : ""}
+        </button>
+        <div className={`search-filters${filtersOpen ? " open" : ""}`}>
+          {!lockedPositions && (
+            <FilterChips
+              label="Position"
+              options={positionOptions}
+              primary={FANTASY_POSITIONS}
+              moreLabel="More positions"
+              labelFor={(p) => POSITION_LABELS[p] ?? p}
+              titleFor={(p) => POSITION_NAMES[p]}
+              selected={current.positions}
+              onChange={(selected) => update({ positions: selected })}
+            />
+          )}
           <FilterChips
-            label="Position"
-            options={positionOptions}
-            selected={current.positions}
-            onChange={(selected) => update({ positions: selected })}
+            label="Team"
+            options={teamOptions}
+            selected={current.teams}
+            onChange={(selected) => update({ teams: selected })}
           />
-        )}
-        <FilterChips
-          label="Team"
-          options={teamOptions}
-          selected={current.teams}
-          onChange={(selected) => update({ teams: selected })}
-        />
+        </div>
 
         <div className="search-sort">
           <button
@@ -125,7 +164,7 @@ function SearchPage({
           disabled={!isActive}
           onClick={() => setSearch(EMPTY_SEARCH)}
         >
-          Reset
+          Clear filters
         </Button>
       </Card>
 
@@ -135,9 +174,12 @@ function SearchPage({
           Try a different name, or fewer filters.
         </EmptyState>
       )}
+      {searching && filteredPlayers.length > 0 && (
+        <p className="search-count" role="status">{countText}</p>
+      )}
       {filteredPlayers.length > 0 && (
         <div className="player-grid">
-          {filteredPlayers.map((player) => (
+          {visiblePlayers.map((player) => (
             <PlayerCard
               key={player.id}
               {...player}
@@ -146,6 +188,14 @@ function SearchPage({
             />
           ))}
         </div>
+      )}
+      {filteredPlayers.length > shownCount && (
+        <Button
+          className="search-more"
+          onClick={() => setShown({ key: searchKey, count: shownCount + PAGE_SIZE })}
+        >
+          Show {Math.min(PAGE_SIZE, filteredPlayers.length - shownCount)} more
+        </Button>
       )}
     </>
   );

@@ -125,7 +125,7 @@ describe("PageLayout", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Toggle navigation menu" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Search" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(onClick).toHaveBeenCalled();
   });
 

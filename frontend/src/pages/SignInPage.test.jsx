@@ -48,7 +48,9 @@ test("shows the reason sign-in failed and lets the user try again", async () => 
 
   await fillAndSubmit(user, "fan@example.com", "wrong");
 
-  expect(await screen.findByRole("alert")).toHaveTextContent("Invalid login credentials");
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "That email and password don't match. Try again, or create an account.",
+  );
   expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
   expect(onSignedIn).not.toHaveBeenCalled();
 });
@@ -59,7 +61,7 @@ test("disables the button while signing in", async () => {
 
   await fillAndSubmit(user, "fan@example.com", "secret");
 
-  expect(screen.getByRole("button", { name: "Please wait…" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled();
 });
 
 test("shows why the user was sent here", () => {

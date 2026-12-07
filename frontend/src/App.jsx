@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import WorkloadPulse from "./components/WorkloadPulse";
 import FeatureCards from "./components/FeatureCards";
 import HomeBackdrop from "./components/HomeBackdrop";
@@ -40,7 +40,8 @@ import {
 } from "./utils/rosterFormats";
 import "./App.css";
 import Header from "./components/Header";
-import { NavContext } from "./components/ui";
+import { EmptyState, NavContext, SectionContext, Toast, Button } from "./components/ui";
+import { describeFreshness, getDataFreshness } from "./services/injuryService";
 
 // Roughly when the header's title animation finishes; the homepage bars start rising then.
 const TITLE_INTRO_MS = 1300;
@@ -53,8 +54,33 @@ const SESSION_EXPIRED = "Your session has expired. Please sign in again.";
 // What the player page's back button says, by the view it returns to.
 const BACK_LABELS = {
   search: "Back to search",
-  "team-roster": "Back to team page",
+  "team-roster": "Back to team",
   "my-roster": "Back to My Roster",
+};
+
+// The home page's section each view belongs to, for its color and icon. A player's page belongs
+// to wherever he was opened from.
+const PAGE_SECTION = {
+  rosters: "roster",
+  "team-roster": "roster",
+  search: "search",
+  "my-roster": "my-roster",
+  about: "about",
+  "acwr-info": "about",
+  admin: "roster",
+};
+const ORIGIN_SECTION = { "team-roster": "roster", search: "search", "my-roster": "my-roster" };
+
+// The menu item each view belongs to, so the menu can mark where the user is.
+const MENU_SECTION = {
+  home: "Home",
+  rosters: "Teams",
+  "team-roster": "Teams",
+  search: "Search",
+  "my-roster": "My Roster",
+  about: "About",
+  "acwr-info": "About",
+  admin: "Admin",
 };
 
 // `oauthResult` is what main.jsx found in the URL on this page load: null, the return from Google
@@ -74,8 +100,13 @@ function App({ oauthResult = null }) {
   const [playerOrigin, setPlayerOrigin] = useState("team-roster");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Bumped by Retry, to load the players again.
+  const [playersAttempt, setPlayersAttempt] = useState(0);
   const [roster, setRoster] = useState([]);
-  const [rosterError, setRosterError] = useState(null);
+  // The message at the bottom of the screen (see Toast): roster errors, Remove's Undo.
+  const [toast, setToast] = useState(null);
+  // How current the data is (GET /data-freshness).
+  const [freshness, setFreshness] = useState(null);
   // Every format the league can pick (from the backend), and the id of the one it has.
   const [rosterFormats, setRosterFormats] = useState([]);
   const [rosterFormat, setRosterFormat] = useState(DEFAULT_FORMAT);
@@ -121,7 +152,10 @@ function App({ oauthResult = null }) {
 
     getPlayers()
       .then((data) => {
-        if (!ignore) setPlayers(data);
+        if (!ignore) {
+          setPlayers(data);
+          setError(null);
+        }
       })
       .catch((err) => {
         if (!ignore) setError(err.message);
@@ -133,7 +167,19 @@ function App({ oauthResult = null }) {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [playersAttempt]);
+
+  useEffect(() => {
+    let ignore = false;
+    getDataFreshness()
+      .then((data) => {
+        if (!ignore) setFreshness(data);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [playersAttempt]);
 
   // Loaded separately so a roster failure doesn't block the rest of the app. Only while signed
   // in: the roster is the user's own (signing out empties it, in forgetSignedInUser).
@@ -184,7 +230,7 @@ function App({ oauthResult = null }) {
   function reportError(isStale = () => false) {
     return (err) => {
       if (err instanceof SignedOutError || isStale()) return;
-      setRosterError(err.message);
+      setToast({ kind: "error", text: `Couldn't update your roster. ${err.reason ?? "Please try again."}` });
     };
   }
 
@@ -215,28 +261,39 @@ function App({ oauthResult = null }) {
     if (PROTECTED_VIEWS.has(view)) setView("home");
   }
 
-  // Admin only: the backend reloads players, snap counts, injury reports and availability from
-  // nflverse, then the app loads the players again so the new numbers show without a page reload. The button is only drawn
-  // for an admin, but that is a convenience: the backend checks the role on every call.
+  // Admin only (on the admin page): the backend reloads players, snap counts, injury reports and
+  // availability from nflverse, then the app loads the players and the data's freshness again,
+  // so the new numbers show without a page reload. The backend checks the role on every call.
+  // The result leads with when it finished and how current the data now is.
   async function handleRefreshPlayerData() {
     setRefreshing(true);
     setRefreshResult(null);
     try {
       const { players: synced, workloads, injuries, availability } = await refreshPlayerData();
       setPlayers(await getPlayers());
-      const injuryText = injuries && availability
-        ? ` ${injuries.added} new and ${injuries.updated} updated injury reports; ${availability.injuredReserve} on IR, `
-          + `${availability.out} out, ${availability.doubtful} doubtful, ${availability.questionable} questionable.`
-        : "";
+      const fresh = await getDataFreshness().catch(() => null);
+      if (fresh) setFreshness(fresh);
+      const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const details = [
+        `${synced.added} new and ${synced.updated} updated players`,
+        `${workloads.added} new and ${workloads.updated} revised games of snap counts`,
+        injuries && `${injuries.added} new and ${injuries.updated} updated injury reports`,
+        availability && `${availability.injuredReserve} on IR, ${availability.out} out, `
+          + `${availability.doubtful} doubtful, ${availability.questionable} questionable`,
+      ].filter(Boolean);
+      const covers = describeFreshness(fresh);
       setRefreshResult({
         ok: true,
-        text: `Player data refreshed: ${synced.added} new and ${synced.updated} updated players, `
-          + `${workloads.added} new and ${workloads.updated} corrected games.${injuryText}`,
+        text: `Refreshed at ${time}.${covers ? ` Data now covers: ${covers.toLowerCase()}.` : ""}`,
+        details,
       });
     } catch (err) {
       // An expired session has already sent the user to sign-in.
       if (!(err instanceof SignedOutError)) {
-        setRefreshResult({ ok: false, text: `Refresh failed: ${err.message}` });
+        setRefreshResult({
+          ok: false,
+          text: `The refresh didn't finish: ${err.message}. The data shown hasn't changed.`,
+        });
       }
     } finally {
       setRefreshing(false);
@@ -250,7 +307,7 @@ function App({ oauthResult = null }) {
     setRefreshResult(null);
     setRoster([]);
     setRosterFormat(DEFAULT_FORMAT);
-    setRosterError(null);
+    setToast(null);
   }
 
   function openPlayer(player, origin) {
@@ -286,20 +343,24 @@ function App({ oauthResult = null }) {
       ? rosterPlayers.find((p) => p.id !== playerId && slots.get(p.id) === target)
       : undefined;
 
-    setRosterError(null);
     const benchOccupant = occupant
       ? moveRosterEntry(entryId(occupant.id), BENCH.slot).then(replaceEntry)
       : Promise.resolve();
-    benchOccupant
+    return benchOccupant
       .then(() => moveRosterEntry(entryId(playerId), target.slot))
       .then(replaceEntry)
       .catch(reportError());
   }
 
+  // A lineup suggestion's moves, one after another (each waits for the last to land).
+  function handleApplySuggestion(moves) {
+    moves.reduce((done, { playerId, spotId }) => done.then(() => handleMove(playerId, spotId)), Promise.resolve())
+      .then(() => setToast({ kind: "success", text: "Lineup updated." }));
+  }
+
   // The backend moves everyone to the bench when the format changes, so mirror that here
   // rather than re-fetching the roster.
   function handleFormatChange(formatId) {
-    setRosterError(null);
     updateRosterSettings(formatId)
       .then((settings) => {
         setRosterFormat(settings.formatId);
@@ -310,7 +371,6 @@ function App({ oauthResult = null }) {
 
   // Each handler updates local state from the backend's response instead of re-fetching the list.
   function handleAddToRoster(playerId) {
-    setRosterError(null);
     addToRoster(playerId)
       .then((entry) => setRoster((prev) => [...prev, entry]))
       .catch(reportError());
@@ -318,7 +378,6 @@ function App({ oauthResult = null }) {
 
   // Resolves to true on success so the edit form knows whether to close.
   function handleUpdateRosterEntry(id, note) {
-    setRosterError(null);
     return updateRosterEntry(id, note)
       .then((updated) => {
         setRoster((prev) => prev.map((e) => (e.id === id ? updated : e)));
@@ -330,10 +389,26 @@ function App({ oauthResult = null }) {
       });
   }
 
+  // Removes at once, with an Undo that puts the player back: same note, same slot.
   function handleRemoveFromRoster(id) {
-    setRosterError(null);
+    const removed = roster.find((e) => e.id === id);
+    const name = players.find((p) => p.id === removed?.playerId)?.name ?? "the player";
     removeFromRoster(id)
-      .then(() => setRoster((prev) => prev.filter((e) => e.id !== id)))
+      .then(() => {
+        setRoster((prev) => prev.filter((e) => e.id !== id));
+        setToast({
+          kind: "success",
+          text: `Removed ${name}.`,
+          action: { label: "Undo", onClick: () => restoreEntry(removed) },
+        });
+      })
+      .catch(reportError());
+  }
+
+  function restoreEntry(entry) {
+    addToRoster(entry.playerId, entry.note ?? "")
+      .then((added) => (entry.slot && entry.slot !== BENCH.slot ? moveRosterEntry(added.id, entry.slot) : added))
+      .then((restored) => setRoster((prev) => [...prev, restored]))
       .catch(reportError());
   }
 
@@ -347,19 +422,37 @@ function App({ oauthResult = null }) {
   };
 
   const isAdmin = role === "ADMIN";
+  const section = MENU_SECTION[view];
   const navItems = [
-    { label: "Roster", onClick: () => setView("rosters") },
+    { label: "Home", onClick: () => setView("home") },
+    { label: "Teams", onClick: () => setView("rosters") },
     { label: "Search", onClick: () => setView("search") },
     { label: "My Roster", onClick: () => setView("my-roster") },
     { label: "About", onClick: () => setView("about") },
     // Only an admin sees the admin page, in the menu or at all.
-    ...(isAdmin ? [{ label: "Inactive rosters", onClick: () => setView("admin") }] : []),
-  ];
+    ...(isAdmin ? [{ label: "Admin", onClick: () => setView("admin") }] : []),
+  ].map((item) => ({ ...item, current: item.label === section }));
 
   // The guards: a protected view shows sign-in until the user signs in, and the admin page
   // shows the homepage to anyone else (the backend refuses them anyway).
   let shownView = PROTECTED_VIEWS.has(view) && !signedIn ? "sign-in" : view;
   if (shownView === "admin" && !isAdmin) shownView = "home";
+
+  // A new page starts at the top, with focus on its title, as a new page load would, so keyboard
+  // and screen-reader users know the page changed. Not on the first render.
+  const dismissToast = useCallback(() => setToast(null), []);
+  const pageKey = `${shownView}|${selectedPlayer?.id ?? ""}|${selectedTeam ?? ""}`;
+  const firstPage = useRef(true);
+  useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    document.querySelector("#content .page-title")?.focus();
+    if (shownView === "home") document.title = "Sidelined";
+  }, [pageKey, shownView]);
+
 
   let content;
   if (shownView === "sign-in") {
@@ -383,9 +476,34 @@ function App({ oauthResult = null }) {
       />
     );
   } else if (loading) {
-    content = <p>Loading players…</p>;
+    content = (
+      <div className="app-status" role="status">
+        <EmptyState title="Loading players…">
+          If the server has been asleep it takes up to a minute to wake up.
+        </EmptyState>
+      </div>
+    );
   } else if (error) {
-    content = <p>Couldn't load players: {error}</p>;
+    content = (
+      <div className="app-status" role="alert">
+        <EmptyState
+          title="Couldn't load the players."
+          action={
+            <Button
+              variant="primary"
+              onClick={() => {
+                setLoading(true);
+                setPlayersAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </Button>
+          }
+        >
+          The server may still be waking up, or it can't be reached right now. ({error})
+        </EmptyState>
+      </div>
+    );
   } else if (shownView === "rosters") {
     content = (
       <RostersPage
@@ -430,6 +548,11 @@ function App({ oauthResult = null }) {
         onUpdate={handleUpdateRosterEntry}
         onRemove={handleRemoveFromRoster}
         onPlayerClick={(player) => openPlayer(player, "my-roster")}
+        onFindPlayers={(positions) => {
+          setSearch({ ...EMPTY_SEARCH, positions });
+          setView("search");
+        }}
+        onApplySuggestion={handleApplySuggestion}
       />
     );
   } else if (shownView === "player") {
@@ -440,10 +563,19 @@ function App({ oauthResult = null }) {
         rosteredPlayers={rosteredPlayers}
         onBack={() => setView(playerOrigin)}
         backLabel={BACK_LABELS[playerOrigin]}
+        roster={rosterControls}
       />
     );
   } else if (shownView === "admin") {
-    content = <AdminPage formats={rosterFormats} />;
+    content = (
+      <AdminPage
+        formats={rosterFormats}
+        refreshing={refreshing}
+        refreshResult={refreshResult}
+        onRefresh={handleRefreshPlayerData}
+        onDismissRefresh={() => setRefreshResult(null)}
+      />
+    );
   } else if (shownView === "about") {
     content = <AboutPage onNavigateToAcwr={() => setView("acwr-info")} />;
   } else if (shownView === "acwr-info") {
@@ -460,7 +592,7 @@ function App({ oauthResult = null }) {
           items={[
             {
               id: "roster",
-              label: "Roster",
+              label: "Teams",
               detail: `Browse all ${teamCount} teams`,
               onClick: () => setView("rosters"),
             },
@@ -488,48 +620,43 @@ function App({ oauthResult = null }) {
     );
   }
 
+  const freshnessText = describeFreshness(freshness);
+
   return (
-    <main className="app">
-      <Header isHome={view === "home"} onHome={() => setView("home")} />
-      <div className="account-bar">
-        {signedIn ? (
-          <>
-            {role === "ADMIN" && (
-              <>
-                <button type="button" onClick={handleRefreshPlayerData} disabled={refreshing}>
-                  {refreshing ? "Refreshing player data…" : "Refresh player data"}
-                </button>
-                <span className="account-role">Admin</span>
-              </>
-            )}
-            <button type="button" onClick={handleSignOut}>
-              Sign out
-            </button>
-          </>
-        ) : (
-          !AUTH_VIEWS.has(shownView) && (
-            <button type="button" onClick={() => goToSignIn()}>
-              Sign in
-            </button>
-          )
-        )}
+    <div className="app">
+      <a className="skip-link" href="#content">Skip to content</a>
+      <div className={`site-top${shownView === "home" ? "" : " compact"}`}>
+        <Header isHome={shownView === "home"} onHome={() => setView("home")} />
+        <div className="account-bar">
+          {signedIn ? (
+            <>
+              {isAdmin && <span className="account-role">Admin</span>}
+              <button type="button" onClick={handleSignOut}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            !AUTH_VIEWS.has(shownView) && (
+              <button type="button" onClick={() => goToSignIn()}>
+                Sign in
+              </button>
+            )
+          )}
+        </div>
       </div>
-      {refreshResult && (
-        <p
-          className={refreshResult.ok ? "refresh-result" : "roster-error"}
-          role={refreshResult.ok ? "status" : "alert"}
-        >
-          {refreshResult.text}
-        </p>
-      )}
-      {rosterError && (
-        <p className="roster-error" role="alert">
-          Roster error: {rosterError}
-        </p>
-      )}
-      {/* Each sub-page's layout shows the menu; the homepage's feature cards already lead everywhere. */}
-      <NavContext.Provider value={shownView === "home" ? null : navItems}>{content}</NavContext.Provider>
-    </main>
+      {shownView !== "home" && freshnessText && <p className="data-freshness">{freshnessText}</p>}
+      <main id="content" tabIndex={-1}>
+        {/* Each sub-page's layout shows the menu; the homepage's feature cards already lead everywhere. */}
+        <NavContext.Provider value={shownView === "home" ? null : navItems}>
+          <SectionContext.Provider
+            value={shownView === "player" ? ORIGIN_SECTION[playerOrigin] : PAGE_SECTION[shownView] ?? null}
+          >
+            {content}
+          </SectionContext.Provider>
+        </NavContext.Provider>
+      </main>
+      <Toast toast={toast} onDismiss={dismissToast} />
+    </div>
   );
 }
 

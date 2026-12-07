@@ -5,7 +5,7 @@ import "./InjuryHistory.css";
 // A player's past injuries, in the order given (the API sends them newest first), with a
 // summary line above that warns about any body part injured more than once.
 // `injuries` is null while loading; `error` is a message when the request failed. The injuries
-// come from the NFL's weekly injury reports, which give no type ("Strain"), so it shows as "—".
+// come from the NFL's weekly injury reports, which give no type ("Strain"), so there's no Type column.
 // `children` go at the bottom, e.g. which week's report the data is from.
 function InjuryHistory({ injuries, error, children }) {
   const repeats = injuries ? repeatedInjuries(injuries) : [];
@@ -35,7 +35,6 @@ function InjuryHistory({ injuries, error, children }) {
               <th scope="col">Season</th>
               <th scope="col">Week</th>
               <th scope="col">Body part</th>
-              <th scope="col">Type</th>
               <th scope="col">Games missed</th>
               <th scope="col">Status</th>
             </tr>
@@ -46,7 +45,6 @@ function InjuryHistory({ injuries, error, children }) {
                 <td>{injury.season}</td>
                 <td>{injury.week}</td>
                 <td>{injury.bodyPart}</td>
-                <td>{injury.type ?? "—"}</td>
                 <td>{injury.gamesMissed}</td>
                 <td>{injury.status}</td>
               </tr>

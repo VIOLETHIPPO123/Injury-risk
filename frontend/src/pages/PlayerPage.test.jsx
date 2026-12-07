@@ -52,7 +52,7 @@ async function openCompare(rosteredPlayers) {
     />,
   );
   await user.click(screen.getByRole("button", { name: "Compare" }));
-  return screen.getByRole("complementary", { name: "Compare with my roster" });
+  return screen.getByRole("dialog", { name: "Compare with my roster" });
 }
 
 describe("PlayerPage compare panel", () => {
@@ -60,7 +60,7 @@ describe("PlayerPage compare panel", () => {
     render(<PlayerPage player={LG} rosteredPlayers={[RT]} onBack={vi.fn()} />);
 
     expect(
-      screen.queryByRole("complementary", { name: "Compare with my roster" }),
+      screen.queryByRole("dialog", { name: "Compare with my roster" }),
     ).not.toBeInTheDocument();
   });
 
@@ -121,7 +121,7 @@ describe("PlayerPage compare panel", () => {
 
     function cell(view, rowLabel, playerName) {
       const columns = within(view).getAllByRole("columnheader");
-      const column = columns.findIndex((th) => th.textContent === playerName);
+      const column = columns.findIndex((th) => th.textContent.startsWith(playerName));
       const row = within(view).getByRole("rowheader", { name: rowLabel })
         .parentElement;
       return within(row).getAllByRole("cell")[column];
@@ -133,8 +133,8 @@ describe("PlayerPage compare panel", () => {
       for (const label of [
         "ACWR",
         "Risk tier",
-        "Last game snaps",
-        "4-game average",
+        "Snaps last game",
+        "4-game avg snaps",
       ]) {
         expect(
           within(view).getByRole("rowheader", { name: label }),
@@ -142,26 +142,22 @@ describe("PlayerPage compare panel", () => {
       }
       expect(cell(view, "ACWR", "Isaac Seumalo")).toHaveTextContent("0.61");
       expect(cell(view, "ACWR", "Jawaan Taylor")).toHaveTextContent("0.84");
-      expect(cell(view, "Last game snaps", "Jawaan Taylor")).toHaveTextContent(
+      expect(cell(view, "Snaps last game", "Jawaan Taylor")).toHaveTextContent(
         "57",
       );
-      expect(cell(view, "4-game average", "Isaac Seumalo")).toHaveTextContent(
-        "65.50",
+      expect(cell(view, "4-game avg snaps", "Isaac Seumalo")).toHaveTextContent(
+        "66",
       );
     });
 
-    it("highlights the riskier value in each row", async () => {
+    it("highlights the riskier ACWR and tier, never the snap counts", async () => {
       const { view } = await compareWith("Jawaan Taylor");
 
-      // The LG is further from 1.0 and in a higher tier; the RT played more snaps.
+      // The LG is further from 1.0 and in a higher tier; the RT played more snaps, which isn't risk.
       expect(cell(view, "ACWR", "Isaac Seumalo")).toHaveClass("riskier");
       expect(cell(view, "Risk tier", "Isaac Seumalo")).toHaveClass("riskier");
-      expect(cell(view, "Last game snaps", "Jawaan Taylor")).toHaveClass(
-        "riskier",
-      );
-      expect(cell(view, "4-game average", "Jawaan Taylor")).toHaveClass(
-        "riskier",
-      );
+      expect(cell(view, "Snaps last game", "Jawaan Taylor")).not.toHaveClass("riskier");
+      expect(cell(view, "4-game avg snaps", "Jawaan Taylor")).not.toHaveClass("riskier");
       expect(cell(view, "ACWR", "Jawaan Taylor")).not.toHaveClass("riskier");
     });
 
@@ -195,7 +191,7 @@ describe("PlayerPage compare panel", () => {
       const { user, panel, view } = await compareWith("Jawaan Taylor");
 
       await user.click(
-        within(view).getByRole("button", { name: "Clear comparison" }),
+        within(view).getByRole("button", { name: "Compare someone else" }),
       );
 
       expect(
@@ -212,7 +208,7 @@ describe("PlayerPage compare panel", () => {
     await user.click(within(panel).getByRole("button", { name: "Close" }));
 
     expect(
-      screen.queryByRole("complementary", { name: "Compare with my roster" }),
+      screen.queryByRole("dialog", { name: "Compare with my roster" }),
     ).not.toBeInTheDocument();
   });
 });
@@ -239,7 +235,7 @@ describe("PlayerPage compare panel with no roster candidates", () => {
       />,
     );
     await user.click(screen.getByRole("button", { name: "Compare" }));
-    const panel = screen.getByRole("complementary", {
+    const panel = screen.getByRole("dialog", {
       name: "Compare with my roster",
     });
     return { user, panel };
@@ -260,7 +256,7 @@ describe("PlayerPage compare panel with no roster candidates", () => {
 
     // Like the search page, it starts blank until there's a query.
     expect(resultNames(panel)).toEqual([]);
-    expect(within(panel).getByText("Search a name or pick a team.")).toBeInTheDocument();
+    expect(within(panel).getByText("Type a player's name, or pick a team.")).toBeInTheDocument();
 
     // "ja" also starts Lamar Jackson, but he's a QB, not OL.
     await user.type(searchBox, "ja{Enter}");
@@ -323,7 +319,7 @@ describe("PlayerPage compare panel with roster slots", () => {
       <PlayerPage player={LAMB} rosteredPlayers={[LAMB, PICKENS, TOLBERT, COOKS, QB]} onBack={vi.fn()} />,
     );
     await user.click(screen.getByRole("button", { name: "Compare" }));
-    const panel = screen.getByRole("complementary", { name: "Compare with my roster" });
+    const panel = screen.getByRole("dialog", { name: "Compare with my roster" });
 
     const items = within(panel).getAllByRole("listitem");
     expect(items.map((item) => item.querySelector(".compare-panel-name").textContent)).toEqual([
@@ -384,7 +380,7 @@ describe("PlayerPage availability (DEV-114, DEV-115)", () => {
 
     expect(screen.getByText("IR")).toBeInTheDocument();
     expect(screen.queryByText(/0\.61/)).not.toBeInTheDocument();
-    expect(screen.getByText("Not expected to play: no ACWR")).toBeInTheDocument();
+    expect(screen.getByText("Not expected to play, so no workload score.")).toBeInTheDocument();
   });
 
   it("gives a questionable player a Q badge beside his ACWR", () => {
@@ -397,5 +393,76 @@ describe("PlayerPage availability (DEV-114, DEV-115)", () => {
     render(<PlayerPage player={LG} onBack={() => {}} />);
 
     expect(await screen.findByText("Injury data as of the week 13 report (2026 season).")).toBeInTheDocument();
+  });
+});
+
+describe("the compare dialog (DEV-112 redesign)", () => {
+  it("is a dialog that takes focus, closes on Escape and gives focus back to Compare", async () => {
+    const user = userEvent.setup();
+    render(<PlayerPage player={LG} players={[LG, RT]} rosteredPlayers={[RT]} onBack={vi.fn()} />);
+    const compare = screen.getByRole("button", { name: "Compare" });
+
+    await user.click(compare);
+    const dialog = screen.getByRole("dialog", { name: "Compare with my roster" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByRole("heading", { name: /^Compare/ })).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(compare).toHaveFocus());
+  });
+
+  it("marks the safer start's column, and the chosen player as selected, not disabled", async () => {
+    const user = userEvent.setup();
+    render(<PlayerPage player={LG} players={[LG, RT]} rosteredPlayers={[RT]} onBack={vi.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Compare" }));
+
+    await user.click(screen.getByRole("button", { name: "Compare with Jawaan Taylor" }));
+
+    const chosen = screen.getByRole("button", { name: "Compare with Jawaan Taylor" });
+    expect(chosen).toBeEnabled();
+    expect(chosen).toHaveAttribute("aria-pressed", "true");
+    // The RT (0.84) is nearer 1.0 than the LG (0.61): the safer start.
+    expect(screen.getByRole("columnheader", { name: /Jawaan Taylor/ })).toHaveClass("safer");
+  });
+});
+
+describe("an injured player's trend (DEV-112 redesign)", () => {
+  it("is paused, with no Rising or Falling claimed", async () => {
+    const games = [50, 50, 50, 50, 70, 80].map((snaps, i) => ({ playerId: 8, week: i + 1, snaps, type: "PLAYED" }));
+    getWorkload.mockResolvedValueOnce(games);
+    render(<PlayerPage player={{ ...LG, availability: "IR", injury: "Knee" }} onBack={() => {}} />);
+
+    expect(await screen.findByText("IR: trend paused. The chart shows his workload before he was hurt.")).toBeInTheDocument();
+    expect(screen.queryByText(/Last 3 weeks/)).not.toBeInTheDocument();
+  });
+});
+
+describe("adding the player to the roster from his page", () => {
+  const roster = (changes = {}) => ({ ids: new Set(), isFull: false, limit: 16, onAdd: vi.fn(), ...changes });
+
+  it("offers Add to roster for a rosterable player", async () => {
+    const user = userEvent.setup();
+    const controls = roster();
+    render(<PlayerPage player={QB} onBack={vi.fn()} roster={controls} />);
+
+    await user.click(screen.getByRole("button", { name: "Add to roster" }));
+
+    expect(controls.onAdd).toHaveBeenCalledWith(QB.id);
+  });
+
+  it("says when he's already on the roster, and when the roster is full", () => {
+    const { rerender } = render(<PlayerPage player={QB} onBack={vi.fn()} roster={roster({ ids: new Set([QB.id]) })} />);
+    expect(screen.getByText("✓ On my roster")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to roster" })).not.toBeInTheDocument();
+
+    rerender(<PlayerPage player={QB} onBack={vi.fn()} roster={roster({ isFull: true })} />);
+    expect(screen.getByRole("button", { name: "Roster full (16)" })).toBeDisabled();
+  });
+
+  it("offers nothing for a position that can't be rostered", () => {
+    render(<PlayerPage player={LG} onBack={vi.fn()} roster={roster()} />);
+
+    expect(screen.queryByRole("button", { name: "Add to roster" })).not.toBeInTheDocument();
   });
 });

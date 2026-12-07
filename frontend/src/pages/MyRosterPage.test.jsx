@@ -47,8 +47,26 @@ function slotLabels(listName) {
     .map((li) => li.querySelector(".slot").textContent);
 }
 
+// Empty spots: each empty starting slot says "Empty"; empty bench and IR spots share one row,
+// "6 empty bench spots".
 function openCount(listName) {
-  return within(screen.getByRole("list", { name: listName })).queryAllByText("Open").length;
+  const list = within(screen.getByRole("list", { name: listName }));
+  const together = list.queryByText(/^\d+ empty (bench|IR) spots?$/)?.textContent;
+  return list.queryAllByText("Empty").length + (together ? Number.parseInt(together, 10) : 0);
+}
+
+// Every spot in a list, filled or empty.
+function spotCount(listName) {
+  const list = within(screen.getByRole("list", { name: listName }));
+  const filled = list.queryAllByRole("listitem").filter((li) => !li.querySelector(".lineup-open"));
+  return filled.length + openCount(listName);
+}
+
+// Picks a slot for a player, then presses Move.
+function moveTo(playerName, slotId) {
+  const select = screen.getByRole("combobox", { name: `Move ${playerName}` });
+  fireEvent.change(select, { target: { value: slotId } });
+  fireEvent.click(within(select.closest(".my-roster-move")).getByRole("button", { name: "Move" }));
 }
 
 // ---------- Notes, removing, and the empty roster (kept from the old page) ----------
@@ -70,12 +88,12 @@ test("shows an empty message when nothing is on the roster, with every slot open
 test("editing a note and saving calls onUpdate with the entry id and new note", async () => {
   const { onUpdate } = renderPage({ notes: { 7: "Monitor snaps" } });
 
-  fireEvent.click(screen.getByText("Edit"));
+  fireEvent.click(screen.getByText("Edit note"));
   fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Snap share dropping" } });
   fireEvent.click(screen.getByText("Save"));
 
   expect(onUpdate).toHaveBeenCalledWith(1, "Snap share dropping");
-  expect(await screen.findByText("Edit")).toBeInTheDocument();
+  expect(await screen.findByText("Edit note")).toBeInTheDocument();
 });
 
 test("clicking Remove calls onRemove with the entry id", () => {
@@ -107,9 +125,9 @@ describe("the lineup matches the selected format", () => {
 
     expect(slotLabels("Starters")).toEqual(["QB", "RB", "RB", "WR", "WR", "TE", "K", "DEF", "FLEX"]);
     expect(openCount("Starters")).toBe(8);
-    expect(slotLabels("Bench")).toHaveLength(7);
+    expect(spotCount("Bench")).toBe(7);
     expect(openCount("Bench")).toBe(7);
-    expect(slotLabels("IR")).toEqual(["IR"]);
+    expect(spotCount("IR")).toBe(1);
     expect(openCount("IR")).toBe(1);
   });
 
@@ -117,16 +135,16 @@ describe("the lineup matches the selected format", () => {
     renderPage({ formatId: "yahoo-standard", roster: [] });
 
     expect(slotLabels("Starters")).toEqual(["QB", "RB", "RB", "WR", "WR", "TE", "K", "DEF", "FLEX"]);
-    expect(slotLabels("Bench")).toHaveLength(6);
-    expect(slotLabels("IR")).toHaveLength(2);
+    expect(spotCount("Bench")).toBe(6);
+    expect(spotCount("IR")).toBe(2);
   });
 
   test("Sleeper Default: two FLEX slots, 5 bench spots and no IR", () => {
     renderPage({ formatId: "sleeper-default", roster: [] });
 
     expect(slotLabels("Starters")).toEqual(["QB", "RB", "RB", "WR", "WR", "TE", "K", "DEF", "FLEX", "FLEX"]);
-    expect(slotLabels("Bench")).toHaveLength(5);
-    expect(slotLabels("IR")).toHaveLength(0);
+    expect(spotCount("Bench")).toBe(5);
+    expect(spotCount("IR")).toBe(0);
   });
 
   test("a benched player fills a bench spot, and the position shows when the slot doesn't say it", () => {
@@ -149,21 +167,21 @@ describe("moving players", () => {
     const options = within(screen.getByRole("combobox", { name: "Move Dak Prescott" })).getAllByRole("option");
     // The allowed slots come first, then every disabled one.
     expect(options.map((o) => o.disabled)).toEqual([false, false, false, true, true, true, true, true, true, true, true]);
-    expect(options.slice(0, 3).map((o) => o.textContent)).toEqual(["QB — Dak Prescott", "Bench", "IR"]);
-    expect(options[3].textContent).toBe("RB — open");
-    for (const rbSlot of screen.getAllByRole("option", { name: "RB — open" })) {
+    expect(options.slice(0, 3).map((o) => o.textContent)).toEqual(["QB (current)", "Bench", "IR"]);
+    expect(options[3].textContent).toBe("RB — empty");
+    for (const rbSlot of screen.getAllByRole("option", { name: "RB — empty" })) {
       expect(rbSlot).toBeDisabled();
     }
-    expect(screen.getByRole("option", { name: "FLEX — open" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "FLEX — empty" })).toBeDisabled();
   });
 
   test("a fullback can move into an RB slot or FLEX", () => {
     renderPage({ roster: [LUEPKE], slotOf: { 9: "BENCH" } });
 
     const select = screen.getByRole("combobox", { name: "Move Hunter Luepke" });
-    expect(within(select).getAllByRole("option", { name: "RB — open" })[0]).toBeEnabled();
-    expect(within(select).getByRole("option", { name: "FLEX — open" })).toBeEnabled();
-    expect(within(select).getByRole("option", { name: "QB — open" })).toBeDisabled();
+    expect(within(select).getAllByRole("option", { name: "RB — empty" })[0]).toBeEnabled();
+    expect(within(select).getByRole("option", { name: "FLEX — empty" })).toBeEnabled();
+    expect(within(select).getByRole("option", { name: "QB — empty" })).toBeDisabled();
   });
 
   test("IR is disabled once it's full", () => {
@@ -173,12 +191,27 @@ describe("moving players", () => {
     expect(within(select).getByRole("option", { name: "IR" })).toBeDisabled();
   });
 
-  test("choosing an allowed slot calls onMove with the player and slot", () => {
+  test("choosing a slot moves no one until Move is pressed", () => {
     const { onMove } = renderPage();
+    const move = within(screen.getByRole("combobox", { name: "Move Dak Prescott" }).closest(".my-roster-move"))
+      .getByRole("button", { name: "Move" });
 
+    expect(move).toBeDisabled();
     fireEvent.change(screen.getByRole("combobox", { name: "Move Dak Prescott" }), { target: { value: "BN" } });
+    expect(onMove).not.toHaveBeenCalled();
+    fireEvent.click(move);
 
     expect(onMove).toHaveBeenCalledWith(7, "BN");
+  });
+
+  test("an empty starting slot offers to find a player for it", () => {
+    const onFindPlayers = vi.fn();
+    renderPage({ onFindPlayers });
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Find a RB" })[0]);
+    expect(onFindPlayers).toHaveBeenCalledWith(["RB", "FB"]);
+    fireEvent.click(screen.getByRole("button", { name: "Find a player" }));
+    expect(onFindPlayers).toHaveBeenLastCalledWith(["RB", "FB", "WR", "TE"]);
   });
 });
 
@@ -263,18 +296,35 @@ test("an injured player on the roster shows his tag instead of his ACWR; a quest
   const questionable = { ...PRESCOTT, availability: "QUESTIONABLE", injury: "Knee" };
   renderPage({ roster: [questionable, out] });
 
-  expect(screen.getByText("OUT: Ankle")).toBeInTheDocument();
+  expect(screen.getByText("Out · Ankle")).toBeInTheDocument();
   expect(screen.queryByText(/ACWR 1\.60/)).not.toBeInTheDocument();
   expect(screen.getByText(/ACWR 1\.00/)).toBeInTheDocument();
   expect(screen.getByLabelText("Questionable: Knee")).toBeInTheDocument();
 });
 
-test("the lineup suggests benching an injured starter", () => {
+test("the lineup suggests moving an injured starter to a free IR spot, and Apply makes the moves", () => {
   const out = { ...WILLIAMS, availability: "OUT", injury: "Ankle" };
-  renderPage({ roster: [out, LUEPKE], slotOf: { [LUEPKE.id]: "BENCH" } });
+  const onApplySuggestion = vi.fn();
+  renderPage({ roster: [out, LUEPKE], slotOf: { [LUEPKE.id]: "BENCH" }, onApplySuggestion });
+
+  const suggestions = within(screen.getByRole("list", { name: "Lineup suggestions" }));
+  expect(suggestions.getByText(
+    "Move Javonte Williams to IR (he is out (ankle)) and start Hunter Luepke.",
+  )).toBeInTheDocument();
+  fireEvent.click(suggestions.getByRole("button", { name: "Apply" }));
+
+  expect(onApplySuggestion).toHaveBeenCalledWith([
+    { playerId: WILLIAMS.id, spotId: "IR" },
+    { playerId: LUEPKE.id, spotId: "RB1" },
+  ]);
+});
+
+test("with no IR spot free, the lineup suggests benching an injured starter", () => {
+  const out = { ...WILLIAMS, availability: "OUT", injury: "Ankle" };
+  renderPage({ formatId: "sleeper-default", roster: [out, LUEPKE], slotOf: { [LUEPKE.id]: "BENCH" } });
 
   expect(within(screen.getByRole("list", { name: "Lineup suggestions" })).getByText(
-    "Bench Javonte Williams (OUT: Ankle) and start Hunter Luepke.",
+    "Bench Javonte Williams (Out · Ankle) and start Hunter Luepke.",
   )).toBeInTheDocument();
 });
 
@@ -318,10 +368,10 @@ describe("opening a player from My Roster", () => {
     const onPlayerClick = vi.fn();
     const { onMove, onRemove } = renderPage({ onPlayerClick });
 
-    fireEvent.change(screen.getByLabelText("Move Dak Prescott"), { target: { value: "BENCH" } });
+    moveTo("Dak Prescott", "BN");
     fireEvent.click(screen.getByLabelText("Move Dak Prescott"));
     fireEvent.click(screen.getByText("Remove"));
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Add note"));
     fireEvent.click(screen.getByLabelText("Note"));
     fireEvent.click(screen.getByText("Cancel"));
 

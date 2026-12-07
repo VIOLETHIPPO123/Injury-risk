@@ -1,148 +1,205 @@
+/* The risk tints are see-through, so each one is laid over the page color: a card stays solid
+   wherever it sits, the team page's field included. */
 .player-card {
-  width: 160px;
-  height: 250px;
+  position: relative;
   box-sizing: border-box;
-
-  padding: 10px;
-  border-radius: var(--radius-md);
-
   display: flex;
   flex-direction: column;
-
-  overflow: hidden;
+  gap: var(--space-2);
+  width: 160px;
+  min-height: 236px;
+  padding: var(--space-3);
   border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   background: var(--bg);
   text-align: left;
+  box-shadow: var(--shadow-sm);
   transition:
-    box-shadow 0.3s,
-    background 0.3s;
+    box-shadow 0.2s,
+    background 0.3s,
+    translate 0.2s var(--ease-out);
+
+  &.openable {
+    cursor: pointer;
+  }
 
   &:hover {
     box-shadow: var(--shadow);
+    translate: 0 -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      translate: none;
+    }
+  }
+
+  &:focus-within {
+    box-shadow: var(--shadow);
+  }
+
+  &.risk-low {
+    background: linear-gradient(var(--risk-low-bg), var(--risk-low-bg)), var(--bg);
+  }
+
+  &.risk-medium {
+    background: linear-gradient(var(--risk-medium-bg), var(--risk-medium-bg)), var(--bg);
+  }
+
+  &.risk-light {
+    background: linear-gradient(var(--risk-light-bg), var(--risk-light-bg)), var(--bg);
+  }
+
+  &.risk-high {
+    background: linear-gradient(var(--risk-high-bg), var(--risk-high-bg)), var(--bg);
+  }
+
+  &.injured {
+    background: linear-gradient(var(--injured-bg-soft), var(--injured-bg-soft)), var(--bg);
+  }
+}
+
+/* One of the user's own players: a ring set off from the card (so it isn't mistaken for a focus
+   outline) and a corner marker, in the accent color the app uses for "on my roster". */
+.player-card.on-roster {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+
+.player-card-mine {
+  position: absolute;
+  top: calc(-1 * var(--space-3));
+  right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-strong);
+  color: var(--on-accent);
+  font-size: var(--font-xs);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* The name wraps to as many lines as it needs; the tags sit under it. */
+.player-card-header h2 {
+  margin: 0;
+  font-size: var(--font-base);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.player-card-name {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
   }
 
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+    border-radius: var(--radius-sm);
   }
-
-  &.risk-low {
-    background: var(--risk-low-bg);
-  }
-  &.risk-medium {
-    background: var(--risk-medium-bg);
-  }
-  &.risk-high {
-    background: var(--risk-high-bg);
-  }
-  &.injured {
-    background: var(--injured-bg-soft);
-  }
-
-  cursor: pointer;
-}
-
-.player-card-header {
-  position: relative;
-  height: 48px;
-  flex-shrink: 0;
-}
-
-.player-card-header h2 {
-  margin: 0;
-  padding-right: 30px;
-  font-size: var(--font-base);
-  line-height: 1.15;
 }
 
 .player-card-tags {
-  position: absolute;
-  top: 0;
-  right: 0;
-
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
   gap: var(--space-1);
-}
-
-/* An injured player's tag sits at its own width where the ACWR would be. */
-.acwr .injury-tag {
-  align-self: flex-start;
+  margin-top: var(--space-1);
 }
 
 .acwr {
-  margin-top: var(--space-2);
-  height: 65px;
-  box-sizing: border-box;
-
-  padding: var(--space-2);
-
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.acwr-caption {
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--text);
 }
 
 .acwr-value {
   font-size: var(--font-2xl);
+  font-weight: 600;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .acwr-label {
-  margin-top: var(--space-1);
   font-size: var(--font-xs);
-  line-height: 1.1;
+  line-height: 1.2;
+}
+
+.questionable-tag {
+  margin-top: var(--space-1);
 }
 
 .risk-low {
   color: var(--risk-low-text);
 }
+
 .risk-medium {
   color: var(--risk-medium-text);
 }
+
+.risk-light {
+  color: var(--risk-light-text);
+}
+
 .risk-high {
   color: var(--risk-high-text);
 }
+
 .risk-unknown {
   color: var(--risk-unknown-text);
 }
 
+/* The snap counts and the footer sit at the bottom, so cards in a row line up. */
 .snaps {
   margin: auto 0 0;
-  padding-top: var(--space-2);
-
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
+
+  > div {
+    min-width: 0;
+  }
+
+  dt {
+    font-size: var(--font-xs);
+    line-height: 1.2;
+    color: var(--text);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: var(--font-md);
+    font-weight: 600;
+    color: var(--text-h);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
-.snaps > div {
-  min-width: 0;
-}
-
-.snaps dt {
-  font-size: var(--font-2xs);
-  line-height: 1.1;
-}
-
-.snaps dd {
-  margin: 3px 0 0;
-
-  font-size: var(--font-md);
-  font-weight: 500;
-}
-
-.roster-badge {
-  margin-top: var(--space-2);
-  align-self: center;
+.player-card-footer {
+  display: flex;
+  justify-content: center;
+  min-height: 32px;
 }
 
 .roster-add {
-  margin-top: var(--space-2);
+  width: 100%;
+  min-height: 32px;
   padding: var(--space-1) 6px;
-  flex-shrink: 0;
-
   font: inherit;
   font-size: var(--font-xs);
   color: var(--accent-strong);
@@ -156,5 +213,50 @@
     background: var(--surface-sunken);
     border-color: var(--border);
     cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.roster-badge {
+  align-self: center;
+}
+
+/* On a phone a card is a full-width row: name and tags, the score, the snaps, the button. */
+@media (max-width: 640px) {
+  .player-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head score"
+      "snaps snaps"
+      "foot foot";
+    width: 100%;
+    min-height: 0;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .player-card-header {
+    grid-area: head;
+  }
+
+  .acwr {
+    grid-area: score;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .snaps {
+    grid-area: snaps;
+    justify-content: flex-start;
+    gap: var(--space-6);
+  }
+
+  .player-card-footer {
+    grid-area: foot;
+    min-height: 0;
   }
 }

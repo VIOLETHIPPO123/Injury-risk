@@ -35,6 +35,11 @@
   background: var(--risk-medium-bg);
 }
 
+.tag-light {
+  color: var(--risk-light-text);
+  background: var(--risk-light-bg);
+}
+
 .tag-high {
   color: var(--risk-high-text);
   background: var(--risk-high-bg);

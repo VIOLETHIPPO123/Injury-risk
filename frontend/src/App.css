@@ -9,6 +9,7 @@
 
 .player-grid {
   display: grid;
+  align-items: stretch;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: var(--space-5);
 
@@ -34,13 +35,6 @@
 .refresh-result {
   color: var(--accent-strong);
   background: var(--accent-bg);
-}
-
-/* On a phone, a page with the menu button moves the header down to make room for it. */
-@media (max-width: 640px) {
-  .app:has(.nav-menu) > header {
-    padding-top: var(--space-12);
-  }
 }
 
 /* Sign in / Sign out, top right under the header. */
@@ -74,11 +68,104 @@
   }
 }
 
+/* The signed-in user's role: a quiet label, not something to click. */
 .account-role {
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-pill);
   font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--on-accent);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* Hidden until a keyboard user tabs to it. */
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 50;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--accent-strong);
+  color: var(--on-accent);
+  font-size: var(--font-sm);
+  translate: 0 -200%;
+
+  &:focus {
+    translate: none;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+#content:focus {
+  outline: none;
+}
+
+/* Decoration such as a page title's glow may spill past the content, but never makes the page
+   scroll sideways. (clip, not hidden, so the sticky toolbar still sticks.) */
+#content {
+  overflow-x: clip;
+}
+
+/* On sub-pages the site's title and the account actions share one compact row, lined up with
+   the page frame; the tagline is for the home page. */
+.site-top.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  max-width: var(--content-wide);
+  margin: var(--space-4) auto 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+
+  .site-header {
+    text-align: left;
+
+    h1 {
+      margin: 0;
+      font-size: var(--font-xl);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    p {
+      display: none;
+    }
+  }
+
+  .account-bar {
+    min-height: 0;
+  }
+}
+
+/* How current the data is, under the compact header on every sub-page. */
+.data-freshness {
+  max-width: var(--content-wide);
+  margin: var(--space-2) auto 0;
+  text-align: left;
+  font-size: var(--font-xs);
+  color: var(--text);
+}
+
+/* The whole-app loading and error screens. */
+.app-status {
+  max-width: var(--content-medium);
+  margin: var(--space-10) auto 0;
+}
+
+/* Phones: 44px touch targets. (Form text uses --font-input, 16px on phones, so iOS doesn't zoom.) */
+@media (max-width: 640px) {
+  .account-bar button,
+  .btn,
+  .filter-chip,
+  .search-sort-toggle,
+  .search-sort-order button,
+  .unit-toggle-button,
+  .team-button,
+  .roster-add,
+  .player-card-name {
+    min-height: 44px;
+  }
 }

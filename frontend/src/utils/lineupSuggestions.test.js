@@ -70,7 +70,7 @@ describe("benchSuggestions with injured players (DEV-115)", () => {
     const starter = hurt(player(6, "Hurt RB", "RB", 50, slot("RB1")), "OUT", "Ankle");
 
     expect(benchSuggestions([starter, ELEVATED_RB, NORMAL_RB]).map((s) => s.text)).toEqual([
-      "Bench Hurt RB (OUT: Ankle) and start Normal RB.",
+      "Bench Hurt RB (Out · Ankle) and start Normal RB.",
     ]);
   });
 

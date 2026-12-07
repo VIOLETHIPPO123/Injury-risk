@@ -17,6 +17,14 @@ public interface JpaWorkloadRepository extends JpaRepository<WorkloadEntry, Long
         + " and e.season = (select max(s.season) from WorkloadEntry s) order by e.week")
     List<WorkloadEntry> findByPlayerId(@Param("playerId") Long playerId);
 
+    // The newest season stored and its latest week with snap counts: how far the data goes.
+    // Null before the first load.
+    @Query("select max(e.season) from WorkloadEntry e")
+    Integer latestSeason();
+
+    @Query("select max(e.week) from WorkloadEntry e where e.season = :season")
+    Integer latestWeek(@Param("season") int season);
+
     // Every player's games in one season, for the sync job.
     List<WorkloadEntry> findBySeason(int season);
 }

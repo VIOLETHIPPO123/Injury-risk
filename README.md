@@ -240,7 +240,7 @@ count. A team counts as having played a week once that game's snap counts are pu
 ended doesn't mark everyone as missing it. A bye has no row. `GET /players/{id}/workload` returns every week from the
 player's first game, each `PLAYED`, `MISSED` (0 snaps) or `BYE` (no snaps), and the chart labels them "Out" and "Bye".
 
-An admin can run every job at any time with the **Refresh player data** button next to Sign out, which calls
+An admin can run every job at any time with **Refresh player data** on the Admin page (it asks first), which calls
 `POST /admin/players/refresh`: players, then snap counts, injury reports and availability, in that order. The
 button only shows for an admin, and the endpoint checks the role itself: a signed-in non-admin gets 403 and a
 request with no token gets 401.
@@ -267,7 +267,8 @@ Players on IR drop off the weekly report, so an IR player's latest injury stays 
 IR, Out and Doubtful players show an injury tag instead of an ACWR everywhere, sort to the bottom of the risk sort,
 are never suggested as starters and never win a comparison. `GET /injuries/latest-report` gives the week of the
 newest report (`{ "season": 2026, "week": 13 }`); the player page shows it. nflverse's injury file has no report
-dates, so the page names the week.
+dates, so the page names the week. `GET /data-freshness` gives the latest week of snap counts and of injury reports
+(`{ "snapsSeason", "snapsWeek", "injurySeason", "injuryWeek" }`), shown under the header of every page but home.
 
 **After upgrading,** the first start fills the new columns once: the player sync runs if no player has a depth chart
 rank yet, and the availability job if no player has an availability yet. That start takes a few minutes longer.
@@ -276,7 +277,7 @@ rank yet, and the availability job if no player has an availability yet. That st
 
 Each user's `profiles.last_active_at` moves on with their signed-in requests, at most once a day. At startup, a
 profile from before this existed gets the current time, so no one counts as inactive the day it ships. An admin's
-**Inactive rosters** page (in the menu, for admins only) lists users away longer than a threshold (60 days by
+**Admin** page (in the menu, for admins only; it also holds **Refresh player data**) lists users away longer than a threshold (60 days by
 default) with their last-active date, roster size and format.
 
 | Endpoint | What it does |

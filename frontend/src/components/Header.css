@@ -18,3 +18,28 @@
     border-radius: var(--radius-sm);
   }
 }
+
+/* The small rising-bars mark: only beside the compact title on sub-pages. */
+.site-mark {
+  display: none;
+}
+
+.site-top.compact .site-mark {
+  display: inline-block;
+  width: 20px;
+  height: 16px;
+  margin-right: var(--space-2);
+  vertical-align: -1px;
+}
+
+.site-mark-low {
+  fill: var(--risk-low);
+}
+
+.site-mark-medium {
+  fill: var(--risk-medium);
+}
+
+.site-mark-high {
+  fill: var(--risk-high);
+}

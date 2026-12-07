@@ -1,6 +1,7 @@
 import { useState } from "react";
 import PlayerCard from "../components/PlayerCard";
-import { PageLayout } from "../components/ui";
+import { PageLayout, Tag } from "../components/ui";
+import { teamName } from "../data/teamNames";
 import { createFormation } from "../utils/formation";
 import {
   OFFENSE,
@@ -46,8 +47,12 @@ function TeamRosterContent({
 
   return (
     <PageLayout
-      title={team}
-      subtitle="Starters only, from the newest depth chart."
+      title={teamName(team)}
+      subtitle={
+        <>
+          <Tag mono>{team}</Tag> Starters only, from the newest depth chart.
+        </>
+      }
       back={{ label: "Back to teams", onClick: onBack }}
       width="full"
       className="team-roster-page"

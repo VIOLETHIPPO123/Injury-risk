@@ -1,21 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { riskLevel, WEEK_TYPES, weeklyAcwr } from "../utils/acwr";
 import { acwrTrend } from "../utils/acwrTrend";
 import { Card } from "./ui";
 import "./AcwrTrendChart.css";
 
-// Drawing size in SVG units, about the player page's width, so text draws near its real
-// size; the SVG scales to fit narrower screens.
-const WIDTH = 480;
-const HEIGHT = 220;
-const PAD = { top: 12, right: 10, bottom: 28, left: 34 };
-const PLOT_W = WIDTH - PAD.left - PAD.right;
-const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
+// Drawing size in SVG units, about the chart's real width, so its 12-unit text draws at about
+// 12px: the player page's width on a computer, a phone's on a phone (where the SVG would
+// otherwise shrink its text to about 7px).
+const SIZES = {
+  wide: { WIDTH: 480, HEIGHT: 220 },
+  narrow: { WIDTH: 330, HEIGHT: 240 },
+};
+const PAD = { top: 12, right: 10, bottom: 40, left: 34 };
+const PHONE = "(max-width: 640px)";
+
+// Whether the screen is phone-sized, following it as it changes.
+function useNarrow() {
+  const query = typeof window !== "undefined" && window.matchMedia ? window.matchMedia(PHONE) : null;
+  const [narrow, setNarrow] = useState(() => query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return undefined;
+    const update = () => setNarrow(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [query]);
+  return narrow;
+}
 
 // The risk levels from riskLevel, as bands behind the line. `to` of the top band is set
 // by the chart's scale.
 const BANDS = [
-  { from: 0, to: 0.8, tier: "medium", label: "Ramping up" },
+  { from: 0, to: 0.8, tier: "light", label: "Light workload" },
   { from: 0.8, to: 1.3, tier: "low", label: "Normal" },
   { from: 1.3, to: 1.5, tier: "medium", label: "Slightly elevated" },
   { from: 1.5, to: null, tier: "high", label: "Spiking" },
@@ -30,11 +45,11 @@ function describeWeek({ week, snaps, type, acwr }) {
   return `Week ${week}: ${out}${snaps} snaps, ACWR ${format(acwr)}`;
 }
 
-// The x-axis label: "Bye", "Out" for a missed game, otherwise the week ("W6").
-function axisLabel({ week, type }) {
+// The x-axis label's second line: "Bye", or "Out" for a missed game. The week stays on the first.
+function axisNote({ type }) {
   if (type === WEEK_TYPES.BYE) return "Bye";
   if (type === WEEK_TYPES.MISSED) return "Out";
-  return `W${week}`;
+  return null;
 }
 
 // Splits the weeks into runs of consecutive values, so the line breaks at a bye.
@@ -55,6 +70,9 @@ function lineSegments(points) {
 
 function Chart({ weeks }) {
   const [active, setActive] = useState(null);
+  const { WIDTH, HEIGHT } = SIZES[useNarrow() ? "narrow" : "wide"];
+  const PLOT_W = WIDTH - PAD.left - PAD.right;
+  const PLOT_H = HEIGHT - PAD.top - PAD.bottom;
 
   const count = weeks.length;
   const highest = Math.max(...weeks.map((w) => w.acwr ?? 0));
@@ -95,14 +113,17 @@ function Chart({ weeks }) {
           ))}
           <line className="acwr-trend-baseline" x1={PAD.left} x2={PAD.left + PLOT_W} y1={y(1)} y2={y(1)} />
           {points.map((p) => (
-            <text
-              key={p.week}
-              className={p.type === WEEK_TYPES.MISSED ? "acwr-trend-out" : undefined}
-              x={p.x}
-              y={HEIGHT - 10}
-              textAnchor="middle"
-            >
-              {axisLabel(p)}
+            <text key={p.week} x={p.x} y={HEIGHT - 24} textAnchor="middle">
+              {`W${p.week}`}
+              {axisNote(p) && (
+                <tspan
+                  className={p.type === WEEK_TYPES.MISSED ? "acwr-trend-out" : undefined}
+                  x={p.x}
+                  dy="14"
+                >
+                  {axisNote(p)}
+                </tspan>
+              )}
             </text>
           ))}
         </g>
@@ -119,20 +140,29 @@ function Chart({ weeks }) {
         {points
           .filter((p) => p.acwr !== null)
           .map((p) => (
-            <circle
-              key={p.week}
-              className={`acwr-trend-point risk-${riskLevel(p.acwr).tier}`}
-              cx={p.x}
-              cy={p.y}
-              r={active === p.week ? 7 : 5}
-              tabIndex={0}
-              role="img"
-              aria-label={describeWeek(p)}
-              onMouseEnter={() => setActive(p.week)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(p.week)}
-              onBlur={() => setActive(null)}
-            />
+            <g key={p.week} className="acwr-trend-point-group">
+              <circle
+                className={`acwr-trend-point risk-${riskLevel(p.acwr).tier}`}
+                cx={p.x}
+                cy={p.y}
+                r={active === p.week ? 7 : 5}
+                aria-hidden="true"
+              />
+              {/* An invisible 24-unit target over each small point, for fingers and the keyboard. */}
+              <circle
+                className="acwr-trend-hit"
+                cx={p.x}
+                cy={p.y}
+                r={12}
+                tabIndex={0}
+                role="img"
+                aria-label={describeWeek(p)}
+                onMouseEnter={() => setActive(p.week)}
+                onMouseLeave={() => setActive(null)}
+                onFocus={() => setActive(p.week)}
+                onBlur={() => setActive(null)}
+              />
+            </g>
           ))}
       </svg>
 
@@ -192,8 +222,9 @@ function DataTable({ weeks }) {
 }
 
 // Week-by-week ACWR for the player page. `games` is GET /players/{id}/workload's response:
-// null while loading; `error` is a message when the request failed.
-function AcwrTrendChart({ games, error }) {
+// null while loading; `error` is a message when the request failed. `pausedBecause` (e.g. "IR")
+// is set for an injured player: his history still shows, greyed, but no trend is claimed.
+function AcwrTrendChart({ games, error, pausedBecause = null }) {
   const weeks = games ? weeklyAcwr(games) : [];
   const hasValues = weeks.some((w) => w.acwr !== null);
   const trend = acwrTrend(weeks);
@@ -208,8 +239,15 @@ function AcwrTrendChart({ games, error }) {
   } else {
     body = (
       <>
-        <Chart weeks={weeks} />
-        {trend && (
+        {pausedBecause && (
+          <p className="acwr-trend-paused">
+            {pausedBecause}: trend paused. The chart shows his workload before he was hurt.
+          </p>
+        )}
+        <div className={pausedBecause ? "acwr-trend-dimmed" : undefined}>
+          <Chart weeks={weeks} />
+        </div>
+        {trend && !pausedBecause && (
           <p className="acwr-trend-summary">
             Last 3 weeks: <strong className={`acwr-trend-word trend-${trend.toLowerCase()}`}>{trend}</strong>
           </p>

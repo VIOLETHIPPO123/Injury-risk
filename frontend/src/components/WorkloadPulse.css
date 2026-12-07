@@ -32,6 +32,10 @@
   background: var(--risk-medium);
 }
 
+.workload-pulse .risk-light {
+  background: var(--risk-light);
+}
+
 .workload-pulse .risk-high {
   background: var(--risk-high);
 }

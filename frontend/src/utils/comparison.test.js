@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareVerdict, comparisonRows } from "./comparison";
+import { compareVerdict, comparisonRows, saferColumn } from "./comparison";
 
 // 200 snaps over 4 games is a 50-snap average, so ACWR = snapsLastGame / 50.
 function player(name, snapsLastGame, snapsLast4Games = 200) {
@@ -61,21 +61,28 @@ describe("comparisonRows", () => {
     expect(rows.map((row) => row.label)).toEqual([
       "ACWR",
       "Risk tier",
-      "Last game snaps",
-      "4-game average",
+      "Snaps last game",
+      "4-game avg snaps",
     ]);
     expect(rows.map((row) => row.values)).toEqual([
       ["1.60", "1.10"],
       ["Spiking — high risk", "Normal workload"],
       ["80", "55"],
-      ["50.00", "50.00"],
+      ["50", "50"],
     ]);
   });
 
-  it("marks the riskier value in each row, and nothing when the values are level", () => {
+  it("marks the riskier ACWR and tier, but never a snap count: more snaps isn't more risk", () => {
     const rows = comparisonRows(LOW, HIGH);
 
-    expect(rows.map((row) => row.riskier)).toEqual([1, 1, 1, null]);
+    expect(rows.map((row) => row.riskier)).toEqual([1, 1, null, null]);
+  });
+
+  it("knows the safer column, or none for a tie", () => {
+    expect(saferColumn(LOW, HIGH)).toBe(0);
+    expect(saferColumn(HIGH, LOW)).toBe(1);
+    expect(saferColumn(LOW, LOW)).toBeNull();
+    expect(saferColumn({ ...LOW, availability: "OUT" }, HIGH)).toBe(1);
   });
 
   it("doesn't mark ACWR or risk tier when one player has no data", () => {
@@ -93,8 +100,8 @@ describe("comparison with injured players (DEV-115)", () => {
   const IR_HIGH = hurt(HIGH, "IR", "Knee");
 
   it("never calls an injured player safer, even against a spiking one", () => {
-    expect(compareVerdict(OUT_LOW, HIGH)).toBe("Safer start: High Hal (Low Larry is OUT: Hamstring).");
-    expect(compareVerdict(HIGH, OUT_LOW)).toBe("Safer start: High Hal (Low Larry is OUT: Hamstring).");
+    expect(compareVerdict(OUT_LOW, HIGH)).toBe("Safer start: High Hal. Low Larry is out (hamstring).");
+    expect(compareVerdict(HIGH, OUT_LOW)).toBe("Safer start: High Hal. Low Larry is out (hamstring).");
   });
 
   it("calls neither when both are injured", () => {
@@ -104,7 +111,7 @@ describe("comparison with injured players (DEV-115)", () => {
   it("shows the injured player's tag instead of his ACWR, and marks him riskier", () => {
     const [acwr, tier] = comparisonRows(OUT_LOW, HIGH);
 
-    expect(acwr.values).toEqual(["OUT: Hamstring", "1.60"]);
+    expect(acwr.values).toEqual(["Out · Hamstring", "1.60"]);
     expect(acwr.riskier).toBe(0);
     expect(tier.values).toEqual(["Injured", "Spiking — high risk"]);
     expect(tier.riskier).toBe(0);

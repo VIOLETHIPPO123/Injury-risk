@@ -12,7 +12,7 @@ function SearchBar({
   suggestions = [],
   onSelect,
   onSubmit,
-  placeholder = "Search players…",
+  placeholder = "Type a name and press Enter",
 }) {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
@@ -65,7 +65,8 @@ function SearchBar({
   return (
     <div className="search-combobox">
       <input
-        type="text"
+        type="search"
+        enterKeyHint="search"
         className="search-bar"
         role="combobox"
         aria-label="Search players by name"

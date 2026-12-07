@@ -51,6 +51,10 @@
     fill: var(--risk-medium);
   }
 
+  &.risk-light rect {
+    fill: var(--risk-light);
+  }
+
   &.risk-high rect {
     fill: var(--risk-high);
   }
@@ -81,10 +85,21 @@
   stroke-width: 2;
 }
 
+.acwr-trend-hit {
+  fill: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: none;
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+}
+
 .acwr-trend-point {
   stroke: var(--bg);
   stroke-width: 2;
-  cursor: pointer;
+  pointer-events: none;
 
   &.risk-low {
     fill: var(--risk-low);
@@ -92,6 +107,10 @@
 
   &.risk-medium {
     fill: var(--risk-medium);
+  }
+
+  &.risk-light {
+    fill: var(--risk-light);
   }
 
   &.risk-high {
@@ -125,4 +144,19 @@
   strong {
     color: var(--text-h);
   }
+}
+
+.acwr-trend-paused {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--injured-bg-soft);
+  color: var(--text-h);
+  font-size: var(--font-sm);
+}
+
+/* An injured player's chart: still readable, but clearly not current. */
+.acwr-trend-dimmed {
+  filter: grayscale(1);
+  opacity: 0.6;
 }

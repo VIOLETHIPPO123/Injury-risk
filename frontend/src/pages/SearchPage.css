@@ -58,16 +58,21 @@
 
     &.selected {
       border-color: var(--border);
-      background: var(--bg);
+      background: var(--surface-raised);
       box-shadow: var(--shadow);
+      font-weight: 600;
     }
   }
 }
 
-/* Fixed-width cards; narrower screens fit fewer per row. */
+/* Fixed-width cards; narrower screens fit fewer per row, and a phone shows one row-card each. */
 .search-page .player-grid {
   grid-template-columns: repeat(auto-fill, 160px);
   justify-content: center;
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Inside the compare panel: no page frame, so a small heading of its own. */
@@ -82,4 +87,50 @@
   margin: var(--space-4) 0 0;
   font-size: var(--font-md);
   color: var(--text-h);
+}
+
+.search-count {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.search-more {
+  align-self: center;
+}
+
+/* Only on a phone: the button that shows or hides the filters. */
+.search-filters-toggle {
+  display: none;
+}
+
+.search-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (max-width: 640px) {
+  .search-filters-toggle {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+    color: var(--text-h);
+    font: inherit;
+    font-size: var(--font-sm);
+    cursor: pointer;
+
+    &[aria-expanded="true"] {
+      border-color: var(--accent-strong);
+      color: var(--accent-strong);
+    }
+  }
+
+  .search-filters:not(.open) {
+    display: none;
+  }
 }

@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AcwrTrendChart from "../components/AcwrTrendChart";
 import { Button, Card, PageLayout, StatGroup, StatTile, Table, Tag } from "../components/ui";
 import InjuryHistory from "../components/InjuryHistory";
-import { InjuryTag, QuestionableBadge } from "../components/InjuryTag";
+import { InjuryTag } from "../components/InjuryTag";
 import { getInjuries, getLatestInjuryReport } from "../services/injuryService";
 import { getWorkload } from "../services/workloadService";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
-import { isInjured } from "../utils/availability";
-import { compareVerdict, comparisonRows } from "../utils/comparison";
+import { isRosterEligible } from "../utils/rosterFormats";
+import { injuryTag, isInjured, isQuestionable, questionableLabel, questionableTag } from "../utils/availability";
+import { compareVerdict, comparisonRows, saferColumn } from "../utils/comparison";
 import {
   compareCandidates,
   positionGroup,
@@ -43,32 +44,38 @@ function usePlayerData(load, playerId) {
   return { data: current ? state.data : null, error: current ? state.error : null };
 }
 
+// The two players side by side. The safer start's column is marked in green; in the ACWR and
+// risk rows the riskier value is marked "▲ riskier" in red (in words too, not only color).
+// Snap counts are never marked: more snaps isn't more risk on its own.
 function SideBySide({ player, other, onClear }) {
   const rows = comparisonRows(player, other);
+  const safer = saferColumn(player, other);
+  const pair = [player, other];
+  const columnClass = (column, extra) =>
+    [safer === column && "safer", extra].filter(Boolean).join(" ") || undefined;
 
   return (
-    <section className="side-by-side" aria-label="Side-by-side comparison">
+    <section className="side-by-side" aria-label="Side-by-side comparison" tabIndex={-1}>
       <Table>
         <thead>
           <tr>
             <td />
-            <th scope="col">{player.name}</th>
-            <th scope="col">{other.name}</th>
+            {pair.map((p, column) => (
+              <th key={p.id} scope="col" className={columnClass(column)}>
+                {p.name}
+                {safer === column && <span className="safer-mark" aria-hidden="true">✓ Safer start</span>}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {rows.map((row, r) => (
             <tr key={row.label}>
               <th scope="row">{row.label}</th>
               {row.values.map((value, column) => (
-                <td
-                  key={column}
-                  className={row.riskier === column ? "riskier" : undefined}
-                >
-                  {value}
-                  {row.riskier === column && (
-                    <span className="visually-hidden"> (riskier)</span>
-                  )}
+                <td key={column} className={columnClass(column, row.riskier === column && "riskier")}>
+                  {r === 0 && isInjured(pair[column]) ? <InjuryTag player={pair[column]} /> : value}
+                  {row.riskier === column && <span className="riskier-mark"> ▲ riskier</span>}
                 </td>
               ))}
             </tr>
@@ -76,23 +83,70 @@ function SideBySide({ player, other, onClear }) {
         </tbody>
       </Table>
       <p className="side-by-side-verdict">{compareVerdict(player, other)}</p>
-      <Button variant="ghost" size="sm" onClick={onClear}>Clear comparison</Button>
+      <Button variant="ghost" size="sm" onClick={onClear}>Compare someone else</Button>
     </section>
   );
 }
 
+const FOCUSABLE = "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])";
+
 // `rosteredPlayers` are the players on the user's roster, each with the `slot` they fill.
+// A dialog over a dimmed page: focus goes to its heading when it opens and stays inside it;
+// Escape, Close or a click on the dimmed page closes it (and the page puts focus back on
+// Compare). Picking a player moves focus to the comparison.
 function ComparePanel({ player, players, rosteredPlayers, onClose }) {
   // The chosen player, from the roster list or the fallback search.
   const [compared, setCompared] = useState(null);
   const comparedId = compared?.id;
   const group = positionGroup(player.position);
   const candidates = compareCandidates(player, rosteredPlayers);
+  const panelRef = useRef(null);
+  const headingRef = useRef(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (compared) panelRef.current?.querySelector(".side-by-side")?.focus();
+  }, [compared]);
+
+  function handleKeyDown(e) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== "Tab") return;
+    // Keep Tab inside the dialog.
+    const focusable = [...panelRef.current.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === headingRef.current)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   return (
-    <aside className="compare-panel" aria-label="Compare with my roster">
+    <>
+      {/* Clicking the dimmed page closes the dialog; keyboard users have Escape and Close. */}
+      <div className="compare-scrim" aria-hidden="true" onClick={onClose} />
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      <aside
+        ref={panelRef}
+        className="compare-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Compare with my roster"
+        onKeyDown={handleKeyDown}
+      >
       <div className="compare-panel-header">
-        <h2>Compare {group}</h2>
+        <h2 ref={headingRef} tabIndex={-1}>Compare {group}</h2>
         <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
       </div>
 
@@ -126,16 +180,21 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
                 ) : (
                   <span className="compare-panel-acwr">
                     ACWR {acwr === null ? "—" : acwr.toFixed(2)} · {risk.label}
-                    <QuestionableBadge player={other} />
+                    {isQuestionable(other) && (
+                      <Tag tone="caution" className="questionable-tag" aria-label={questionableLabel(other)}>
+                        {questionableTag(other)}
+                      </Tag>
+                    )}
                   </span>
                 )}
                 <Button
                   size="sm"
+                  variant={other.id === comparedId ? "primary" : "secondary"}
                   aria-label={`Compare with ${other.name}`}
-                  disabled={other.id === comparedId}
+                  aria-pressed={other.id === comparedId}
                   onClick={() => setCompared(other)}
                 >
-                  {other.id === comparedId ? "Comparing" : "Compare"}
+                  {other.id === comparedId ? "✓ Comparing" : "Compare"}
                 </Button>
               </Card>
             );
@@ -154,7 +213,8 @@ function ComparePanel({ player, players, rosteredPlayers, onClose }) {
           />
         </div>
       )}
-    </aside>
+      </aside>
+    </>
   );
 }
 
@@ -178,15 +238,33 @@ function useLatestReport() {
   return report;
 }
 
+// The player's roster status beside Compare: "On my roster", or a button to add him when his
+// position can be rostered. `roster` is the same { ids, isFull, limit, onAdd } the cards get
+// (signed out, onAdd leads to sign-in).
+function RosterAction({ player, roster }) {
+  if (!roster) return null;
+  if (roster.ids.has(player.id)) {
+    return <Tag tone="accent" className="player-page-on-roster">✓ On my roster</Tag>;
+  }
+  if (!isRosterEligible(player.position)) return null;
+  return (
+    <Button variant="primary" disabled={roster.isFull} onClick={() => roster.onAdd(player.id)}>
+      {roster.isFull ? `Roster full (${roster.limit})` : "Add to roster"}
+    </Button>
+  );
+}
+
 // backLabel names wherever onBack returns to (the search page or the team roster).
 function PlayerPage({
   player,
   players = [],
   rosteredPlayers = [],
   onBack,
-  backLabel = "Back to team page",
+  backLabel = "Back to team",
+  roster,
 }) {
   const [compareOpen, setCompareOpen] = useState(false);
+  const compareButton = useRef(null);
   const playerId = player?.id;
   const injuries = usePlayerData(getInjuries, playerId);
   const workload = usePlayerData(getWorkload, playerId);
@@ -200,7 +278,7 @@ function PlayerPage({
   const { name, team, position, snapsLastGame, snapsLast4Games } = player;
   const acwr = calculateAcwr(snapsLastGame, snapsLast4Games);
   const risk = riskLevel(acwr);
-  const chronicAvg = snapsLast4Games ? snapsLast4Games / 4 : null;
+  const chronicAvg = snapsLast4Games ? Math.round(snapsLast4Games / 4) : null;
   const injured = isInjured(player);
   const tone = injured ? "injured" : risk.tier;
 
@@ -215,9 +293,17 @@ function PlayerPage({
       }
       back={back}
       actions={
-        <Button aria-expanded={compareOpen} onClick={() => setCompareOpen(true)}>
-          Compare
-        </Button>
+        <>
+          <RosterAction player={player} roster={roster} />
+          <Button
+            ref={compareButton}
+            aria-haspopup="dialog"
+            aria-expanded={compareOpen}
+            onClick={() => setCompareOpen(true)}
+          >
+            Compare
+          </Button>
+        </>
       }
       width="medium"
       className={`player-page tone-${tone}`}
@@ -227,37 +313,46 @@ function PlayerPage({
           player={player}
           players={players}
           rosteredPlayers={rosteredPlayers}
-          onClose={() => setCompareOpen(false)}
+          onClose={() => {
+            setCompareOpen(false);
+            setTimeout(() => compareButton.current?.focus(), 0);
+          }}
         />
       )}
 
       <div className="player-page-summary">
         <Card tone={tone} className="player-page-acwr">
-          <span className="player-page-acwr-caption">ACWR</span>
+          <span className="player-page-acwr-caption">{injured ? "Status" : "ACWR"}</span>
           {injured ? (
             <>
               <InjuryTag player={player} className="player-page-acwr-value" />
-              <span className="player-page-acwr-label">Not expected to play: no ACWR</span>
+              <span className="player-page-acwr-label">Not expected to play, so no workload score.</span>
             </>
           ) : (
             <>
-              <span className="player-page-acwr-value">
-                {acwr === null ? "—" : acwr.toFixed(2)}
-                <QuestionableBadge player={player} />
-              </span>
+              <span className="player-page-acwr-value">{acwr === null ? "—" : acwr.toFixed(2)}</span>
               <span className="player-page-acwr-label">{risk.label}</span>
+              {isQuestionable(player) && (
+                <Tag tone="caution" className="questionable-tag" aria-label={questionableLabel(player)}>
+                  {questionableTag(player)}
+                </Tag>
+              )}
             </>
           )}
         </Card>
 
         <StatGroup className="player-page-stats">
-          <StatTile label="Last game" value={snapsLastGame} />
-          <StatTile label="Last 4 games" value={snapsLast4Games} />
-          <StatTile label="Last 4 games (avg)" value={chronicAvg === null ? "—" : chronicAvg.toFixed(2)} />
+          <StatTile label="Snaps last game" value={snapsLastGame} />
+          <StatTile label="4-game avg" value={chronicAvg === null ? "—" : chronicAvg} />
+          <StatTile label="4-game total" value={snapsLast4Games} />
         </StatGroup>
       </div>
 
-      <AcwrTrendChart games={workload.data} error={workload.error} />
+      <AcwrTrendChart
+        games={workload.data}
+        error={workload.error}
+        pausedBecause={injured ? injuryTag(player) : null}
+      />
 
       <InjuryHistory injuries={injuries.data} error={injuries.error}>
         {latestReport && (

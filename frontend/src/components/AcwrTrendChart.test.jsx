@@ -64,7 +64,7 @@ describe("AcwrTrendChart", () => {
 
     const rows = within(screen.getByRole("table", { name: "ACWR by week" })).getAllByRole("row").slice(1);
     const cells = (week) => rows.find((r) => r.firstChild.textContent === String(week)).textContent;
-    expect(cells(9)).toBe("9Out (0)0.00Ramping up");
+    expect(cells(9)).toBe("9Out (0)0.00Didn't play last game");
     expect(cells(11)).toBe("11Bye—Bye week");
   });
 
@@ -72,9 +72,9 @@ describe("AcwrTrendChart", () => {
     const { container } = render(<AcwrTrendChart games={SEASON} />);
 
     const bands = [...container.querySelectorAll(".acwr-trend-band")];
-    expect(bands.map((b) => b.textContent)).toEqual(["Ramping up", "Normal", "Slightly elevated", "Spiking"]);
+    expect(bands.map((b) => b.textContent)).toEqual(["Light workload", "Normal", "Slightly elevated", "Spiking"]);
     expect(bands.map((b) => b.getAttribute("class"))).toEqual([
-      "acwr-trend-band risk-medium",
+      "acwr-trend-band risk-light",
       "acwr-trend-band risk-low",
       "acwr-trend-band risk-medium",
       "acwr-trend-band risk-high",

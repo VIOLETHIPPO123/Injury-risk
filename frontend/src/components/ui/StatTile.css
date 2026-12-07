@@ -20,6 +20,7 @@
     font-size: var(--font-lg);
     font-weight: 600;
     color: var(--text-h);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -33,6 +34,10 @@
 
 .stat-tile .tone-medium {
   color: var(--risk-medium-text);
+}
+
+.stat-tile .tone-light {
+  color: var(--risk-light-text);
 }
 
 .stat-tile .tone-high {

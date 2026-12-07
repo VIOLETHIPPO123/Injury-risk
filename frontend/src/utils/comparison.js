@@ -1,5 +1,5 @@
 import { acwrDistance, calculateAcwr, riskLevel, tierRank } from "./acwr";
-import { injuryTag, isInjured } from "./availability";
+import { injuryPhrase, injuryTag, isInjured } from "./availability";
 import { compareRisk } from "./sortByRisk";
 
 function stats(player) {
@@ -10,7 +10,7 @@ function stats(player) {
     injured: isInjured(player),
     tag: injuryTag(player),
     lastGame: player.snapsLastGame,
-    average: player.snapsLast4Games ? player.snapsLast4Games / 4 : null,
+    average: player.snapsLast4Games ? Math.round(player.snapsLast4Games / 4) : null,
   };
 }
 
@@ -29,6 +29,16 @@ function riskierOf(first, second) {
 
 function formatNumber(value) {
   return value === null ? "—" : value.toFixed(2);
+}
+
+// Which column is the safer start (0 or 1), or null when it's a tie or can't be called.
+export function saferColumn(first, second) {
+  const a = stats(first);
+  const b = stats(second);
+  if (a.injured !== b.injured) return a.injured ? 1 : 0;
+  if (a.injured || a.acwr === null || b.acwr === null) return null;
+  const order = compareRisk(a.acwr, b.acwr);
+  return order === 0 ? null : order > 0 ? 1 : 0;
 }
 
 // The four rows of the side-by-side view. `riskier` is the column (0 or 1) to highlight, or null.
@@ -51,15 +61,16 @@ export function comparisonRows(first, second) {
       values: [a.injured ? "Injured" : a.risk.label, b.injured ? "Injured" : b.risk.label],
       riskier: both ? null : injured ?? riskierOf(tierRank(a.risk), tierRank(b.risk)),
     },
+    // Snap counts aren't risk on their own (ACWR is), so they're never marked.
     {
-      label: "Last game snaps",
+      label: "Snaps last game",
       values: [String(a.lastGame), String(b.lastGame)],
-      riskier: riskierOf(a.lastGame, b.lastGame),
+      riskier: null,
     },
     {
-      label: "4-game average",
-      values: [formatNumber(a.average), formatNumber(b.average)],
-      riskier: riskierOf(a.average, b.average),
+      label: "4-game avg snaps",
+      values: [a.average === null ? "—" : String(a.average), b.average === null ? "—" : String(b.average)],
+      riskier: null,
     },
   ];
 }
@@ -72,8 +83,8 @@ export function compareVerdict(first, second) {
   const b = stats(second);
 
   if (a.injured && b.injured) return "Neither is expected to play.";
-  if (a.injured) return `Safer start: ${second.name} (${first.name} is ${a.tag}).`;
-  if (b.injured) return `Safer start: ${first.name} (${second.name} is ${b.tag}).`;
+  if (a.injured) return `Safer start: ${second.name}. ${first.name} ${injuryPhrase(first)}.`;
+  if (b.injured) return `Safer start: ${first.name}. ${second.name} ${injuryPhrase(second)}.`;
   if (a.acwr === null || b.acwr === null) return "Not enough data to call it.";
 
   const order = compareRisk(a.acwr, b.acwr);

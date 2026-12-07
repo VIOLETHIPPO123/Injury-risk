@@ -1,3 +1,8 @@
+.player-page-on-roster {
+  align-self: center;
+  font-size: var(--font-sm);
+}
+
 .player-page-tags {
   display: inline-flex;
   flex-wrap: wrap;
@@ -34,8 +39,9 @@
 
 .player-page-acwr-value {
   font-size: var(--font-display);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 /* An injured player's tag, at the size of the number it replaces. */
@@ -53,6 +59,10 @@
 
 .tone-medium .player-page-acwr :is(.player-page-acwr-value, .player-page-acwr-label) {
   color: var(--risk-medium-text);
+}
+
+.tone-light .player-page-acwr :is(.player-page-acwr-value, .player-page-acwr-label) {
+  color: var(--risk-light-text);
 }
 
 .tone-high .player-page-acwr :is(.player-page-acwr-value, .player-page-acwr-label) {
@@ -94,6 +104,7 @@
   gap: var(--space-4);
   width: min(420px, 100vw);
   height: 100vh;
+  height: 100dvh;
   box-sizing: border-box;
   padding: var(--space-6);
   overflow-y: auto;
@@ -153,6 +164,10 @@
   color: var(--risk-medium-text);
 }
 
+.card-light .compare-panel-acwr {
+  color: var(--risk-light-text);
+}
+
 .card-high .compare-panel-acwr {
   color: var(--risk-high-text);
 }
@@ -181,7 +196,6 @@
 
 .side-by-side td.riskier {
   color: var(--risk-high-text);
-  background: var(--risk-high-bg);
   font-weight: 600;
 }
 
@@ -189,4 +203,54 @@
   margin: var(--space-4) 0 var(--space-3);
   font-weight: 600;
   color: var(--text-h);
+}
+
+/* ---------- The compare dialog ---------- */
+
+.compare-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: var(--overlay-shadow);
+}
+
+.compare-panel-header h2:focus {
+  outline: none;
+}
+
+.side-by-side:focus {
+  outline: none;
+}
+
+/* Fixed columns that wrap long names, so the table never runs off a phone's edge. */
+.side-by-side .table {
+  table-layout: fixed;
+
+  th,
+  td,
+  thead th {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  tbody th {
+    width: 34%;
+  }
+}
+
+.side-by-side :is(th, td).safer {
+  background: var(--risk-low-bg);
+}
+
+.safer-mark {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--risk-low-text);
+}
+
+.riskier-mark {
+  display: block;
+  font-size: var(--font-xs);
 }

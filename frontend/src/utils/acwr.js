@@ -7,18 +7,20 @@ export function calculateAcwr(snapsLastGame, snapsLast4Games) {
   return snapsLastGame / chronic;
 }
 
-// tier drives both the text color and the card's background tint —
-// under-training and slightly-elevated share "medium" because the risk
-// doc treats both as cautionary, just from opposite directions.
+// tier drives both the text color and the card's background tint. Below 0.8 is its own
+// "light" tier, in a cool color: a player working less than usual isn't the same warning as
+// one working more. An ACWR of 0 means he didn't play the last game at all.
 export function riskLevel(acwr) {
   if (acwr === null) return { label: "No data", tier: "unknown" };
-  if (acwr < 0.8) return { label: "Ramping up", tier: "medium" };
+  if (acwr === 0) return { label: "Didn't play last game", tier: "light" };
+  if (acwr < 0.8) return { label: "Light workload", tier: "light" };
   if (acwr <= 1.3) return { label: "Normal workload", tier: "low" };
   if (acwr <= 1.5) return { label: "Slightly elevated", tier: "medium" };
   return { label: "Spiking — high risk", tier: "high" };
 }
 
-const TIER_RANK = { low: 0, medium: 1, high: 2 };
+// Light and elevated are both cautionary, from opposite sides, so they rank the same.
+const TIER_RANK = { low: 0, light: 1, medium: 1, high: 2 };
 
 // Higher is riskier; null for "unknown". Used with acwrDistance to break ties within a tier.
 export function tierRank(risk) {
