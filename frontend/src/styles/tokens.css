@@ -9,6 +9,7 @@
   --text-h: #08060d;          /* headings and strong text */
   --bg: #fff;                 /* the page, and cards on it */
   --surface-sunken: #f4f3ec;  /* chips, stat blocks, table stripes */
+  --surface-raised: #fff;     /* the chosen option in a segmented control, above its track */
   --border: #e5e4e7;
   --overlay-shadow: rgba(0, 0, 0, 0.12);
 
@@ -32,6 +33,10 @@
   --risk-medium: #b45309;
   --risk-high: #b91c1c;
   --risk-unknown: #6b7280;
+  /* Below usual workload: its own cool hue, so it never looks like "elevated". */
+  --risk-light: #3b82f6;
+  --risk-light-text: #1d4ed8;
+  --risk-light-bg: #3b82f61f;
   /* Text, which also has to read on the tier's tint. */
   --risk-low-text: #166534;
   --risk-medium-text: #92400e;
@@ -73,6 +78,7 @@
   --font-3xl: 36px;
   --font-4xl: 56px;
   --font-display: 48px;  /* a big number, e.g. the player page's ACWR */
+  --font-input: 14px;    /* small form fields; 16px on phones (below) */
 
   /* ---------- Space ---------- */
   --space-1: 4px;
@@ -93,6 +99,11 @@
 
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --shadow-sm:
+    rgba(0, 0, 0, 0.06) 0 2px 6px -1px, rgba(0, 0, 0, 0.04) 0 1px 2px;
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
 
   /* ---------- Layout ---------- */
   --content-narrow: 480px;   /* a form or a single player */
@@ -101,12 +112,20 @@
   --app-width: 1126px;
 }
 
+/* On a phone, iOS zooms into any form field under 16px. */
+@media (max-width: 640px) {
+  :root {
+    --font-input: 16px;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --text: #9ca3af;
     --text-h: #f3f4f6;
     --bg: #16171d;
     --surface-sunken: #1f2028;
+    --surface-raised: #2e303a;
     --border: #2e303a;
     --overlay-shadow: rgba(0, 0, 0, 0.5);
 
@@ -124,6 +143,9 @@
     --risk-medium: #fbbf24;
     --risk-high: #f87171;
     --risk-unknown: #9ca3af;
+    --risk-light: #60a5fa;
+    --risk-light-text: #93c5fd;
+    --risk-light-bg: #60a5fa1f;
     --risk-low-text: #4ade80;
     --risk-medium-text: #fbbf24;
     --risk-high-text: #f87171;
@@ -147,5 +169,7 @@
 
     --shadow:
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --shadow-sm:
+      rgba(0, 0, 0, 0.35) 0 2px 6px -1px, rgba(0, 0, 0, 0.25) 0 1px 2px;
   }
 }

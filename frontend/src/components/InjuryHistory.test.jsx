@@ -28,10 +28,11 @@ test("isn't labeled Sample data: the injuries come from the real injury reports"
   expect(within(section).queryByText("Sample data")).not.toBeInTheDocument();
 });
 
-test("an injury without a type shows a dash", () => {
+test("has no Type column: the NFL's reports never give one", () => {
   render(<InjuryHistory injuries={[injury(2026, 9, "Knee", null, 1, "Active")]} />);
 
-  expect(tableRows()).toEqual([["2026", "9", "Knee", "—", "1", "Active"]]);
+  expect(tableRows()).toEqual([["2026", "9", "Knee", "1", "Active"]]);
+  expect(screen.queryByRole("columnheader", { name: "Type" })).not.toBeInTheDocument();
 });
 
 test("a player with no injuries shows No recorded injuries", () => {
@@ -45,7 +46,7 @@ test("a player with no injuries shows No recorded injuries", () => {
 test("one injury shows every field in a single row, with a summary and no warning", () => {
   render(<InjuryHistory injuries={[injury(2026, 4, "Ankle", "Sprain", 1, "Recovering")]} />);
 
-  expect(tableRows()).toEqual([["2026", "4", "Ankle", "Sprain", "1", "Recovering"]]);
+  expect(tableRows()).toEqual([["2026", "4", "Ankle", "1", "Recovering"]]);
   expect(screen.getByText("1 injury in 1 season.")).toBeInTheDocument();
   expect(screen.queryByRole("note", { name: "Repeat injuries" })).not.toBeInTheDocument();
 });
@@ -63,14 +64,14 @@ test("lists injuries in the order and with the fields the API sent", () => {
   render(<InjuryHistory injuries={MCCAFFREY} />);
 
   expect(tableRows()).toEqual([
-    ["2026", "6", "Calf", "Strain", "1", "Recovering"],
-    ["2025", "9", "Hamstring", "Strain", "2", "Recovered"],
-    ["2024", "1", "Achilles", "Tendinitis", "8", "Recovered"],
-    ["2023", "5", "Hamstring", "Strain", "1", "Recovered"],
+    ["2026", "6", "Calf", "1", "Recovering"],
+    ["2025", "9", "Hamstring", "2", "Recovered"],
+    ["2024", "1", "Achilles", "8", "Recovered"],
+    ["2023", "5", "Hamstring", "1", "Recovered"],
   ]);
   expect(
     within(screen.getByRole("table")).getAllByRole("columnheader").map((h) => h.textContent),
-  ).toEqual(["Season", "Week", "Body part", "Type", "Games missed", "Status"]);
+  ).toEqual(["Season", "Week", "Body part", "Games missed", "Status"]);
 });
 
 test("shows a loading message until the injuries arrive", () => {

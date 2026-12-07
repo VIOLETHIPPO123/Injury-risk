@@ -25,9 +25,8 @@
     background: var(--bg);
 
     &:focus-visible {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-bg);
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
     }
 
     &[aria-invalid="true"] {
@@ -42,6 +41,11 @@
   .btn {
     margin-top: var(--space-3);
   }
+}
+
+.auth-hint {
+  font-size: var(--font-sm);
+  color: var(--text);
 }
 
 .auth-field-error {

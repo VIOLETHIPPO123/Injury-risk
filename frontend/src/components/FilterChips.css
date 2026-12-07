@@ -26,6 +26,12 @@
   font-size: var(--font-sm);
   cursor: pointer;
 
+  &.filter-chip-more {
+    border-style: dashed;
+    font-family: var(--sans);
+    color: var(--accent-strong);
+  }
+
   &.selected {
     border-color: var(--accent-strong);
     background: var(--accent-strong);

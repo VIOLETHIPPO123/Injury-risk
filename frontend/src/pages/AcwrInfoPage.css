@@ -47,6 +47,10 @@
     color: var(--risk-medium-text);
   }
 
+  &.tone-light {
+    color: var(--risk-light-text);
+  }
+
   &.tone-high {
     color: var(--risk-high-text);
   }

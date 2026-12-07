@@ -1,11 +1,12 @@
 import { Card, PageLayout } from "../components/ui";
 import { DIVISIONS } from "../data/divisions";
+import { teamName } from "../data/teamNames";
 import "./RostersPage.css";
 
 // Every team, by conference and division. Picking one opens its lineup.
 function RostersPage({ onTeamClick }) {
   return (
-    <PageLayout title="Rosters" subtitle="Pick a team to see its starters." width="wide" className="rosters-page">
+    <PageLayout title="Teams" subtitle="Pick a team to see its starters." width="wide" className="rosters-page">
       <div className="conference-groups">
         {Object.entries(DIVISIONS).map(([conference, divisions]) => (
           <Card as="section" className="conference-group" key={conference} aria-label={conference}>
@@ -23,6 +24,7 @@ function RostersPage({ onTeamClick }) {
                       key={team}
                       type="button"
                       className="team-button"
+                      title={teamName(team)}
                       onClick={() => onTeamClick(team)}
                     >
                       {team}

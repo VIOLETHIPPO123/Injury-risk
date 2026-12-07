@@ -1,6 +1,18 @@
+/* The shadows only show at an edge with more table past it (the local covers hide them at the
+   ends), so a table that runs off a phone's screen says so. */
 .table-scroll {
   max-width: 100%;
   overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--bg) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, var(--overlay-shadow), transparent) left / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--overlay-shadow), transparent) right / 10px 100% no-repeat scroll;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 .table {
@@ -21,6 +33,7 @@
     padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--border);
     vertical-align: top;
+    font-variant-numeric: tabular-nums;
   }
 
   thead th {

@@ -3,14 +3,15 @@
 // allowed in it), then how many bench and IR spots there are.
 
 // The player data's positions for each roster position: kickers are "PK" and fullbacks
-// "FB" (who play as running backs). DEF is a whole team's unit, so no player fills it.
+// "FB" (who play as running backs). DEF is a whole team's defense, stored as one "DEF" player
+// per team ("Kansas City Chiefs D/ST").
 const PLAYER_POSITIONS = {
   QB: ["QB"],
   RB: ["RB", "FB"],
   WR: ["WR"],
   TE: ["TE"],
   K: ["PK"],
-  DEF: ["D/ST"],
+  DEF: ["DEF"],
 };
 
 // `slot` is the backend's name for where the player is (a RosterEntry's slot): both RB
@@ -44,7 +45,7 @@ export const DEFAULT_FORMAT = "espn-standard";
 
 // Positions a player can be rostered at.
 const ELIGIBLE_POSITIONS = new Set(
-  ["QB", "RB", "WR", "TE", "K"].flatMap((p) => PLAYER_POSITIONS[p]),
+  ["QB", "RB", "WR", "TE", "K", "DEF"].flatMap((p) => PLAYER_POSITIONS[p]),
 );
 
 export function isRosterEligible(position) {

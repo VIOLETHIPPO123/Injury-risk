@@ -5,6 +5,7 @@
   background: var(--bg);
   color: var(--text);
   text-align: left;
+  box-shadow: var(--shadow-sm);
 }
 
 .card-padded {
@@ -13,6 +14,7 @@
 
 /* Toned cards: a soft tint and a colored edge. */
 .card-low,
+.card-light,
 .card-medium,
 .card-high,
 .card-unknown,
@@ -30,6 +32,11 @@
 .card-medium {
   border-left-color: var(--risk-medium);
   background: var(--risk-medium-bg);
+}
+
+.card-light {
+  border-left-color: var(--risk-light);
+  background: var(--risk-light-bg);
 }
 
 .card-high {

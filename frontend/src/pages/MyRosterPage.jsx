@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { calculateAcwr, riskLevel } from "../utils/acwr";
-import { isInjured } from "../utils/availability";
-import { InjuryTag, QuestionableBadge } from "../components/InjuryTag";
+import { isInjured, isQuestionable, questionableLabel, questionableTag } from "../utils/availability";
+import { InjuryTag } from "../components/InjuryTag";
 import { Button, Card, EmptyState, PageLayout, Tag } from "../components/ui";
 import { benchSuggestions } from "../utils/lineupSuggestions";
 import { BENCH, canMoveTo, DEFAULT_FORMAT, IR } from "../utils/rosterFormats";
@@ -12,11 +12,20 @@ import "./MyRosterPage.css";
 const CONTROLS = "button, select, textarea, input, label, a, form";
 
 // `moveOptions` lists every slot this player could be moved to, each with `disabled` set
-// when their position isn't allowed there. Clicking the item, anywhere but its controls,
-// opens the player's page (`onOpen`); so does his name, a button reached with Tab.
+// when their position isn't allowed there. A move happens only on the Move button, so
+// arrowing through the slots (with the keyboard or a screen reader) moves no one. Clicking the
+// item, anywhere but its controls, opens the player's page (`onOpen`); so does his name, a
+// button reached with Tab.
 function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRemove, onOpen }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(entry.note ?? "");
+  const [target, setTarget] = useState(slot.id);
+  // A move made elsewhere (a suggestion, a swap) resets the picker to where he is now.
+  const [shownSlot, setShownSlot] = useState(slot.id);
+  if (shownSlot !== slot.id) {
+    setShownSlot(slot.id);
+    setTarget(slot.id);
+  }
 
   const acwr = calculateAcwr(player.snapsLastGame, player.snapsLast4Games);
   const risk = riskLevel(acwr);
@@ -65,26 +74,34 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
           ) : (
             <span className="my-roster-item-risk">
               ACWR {acwr === null ? "—" : acwr.toFixed(2)} · {risk.label}
-              <QuestionableBadge player={player} />
             </span>
+          )}
+          {isQuestionable(player) && (
+            <Tag tone="caution" className="questionable-tag" aria-label={questionableLabel(player)}>
+              {questionableTag(player)}
+            </Tag>
           )}
         </div>
       </div>
 
-      <label className="my-roster-move">
-        Move to
+      <div className="my-roster-move">
+        <label htmlFor={`move-${entry.id}`}>Slot</label>
         <select
+          id={`move-${entry.id}`}
           aria-label={`Move ${player.name}`}
-          value={slot.id}
-          onChange={(e) => onMove(player.id, e.target.value)}
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
         >
           {moveOptions.map((option) => (
             <option key={option.id} value={option.id} disabled={option.disabled}>
-              {option.label}
+              {option.id === slot.id ? `${slot.label} (current)` : option.label}
             </option>
           ))}
         </select>
-      </label>
+        <Button size="sm" disabled={target === slot.id} onClick={() => onMove(player.id, target)}>
+          Move
+        </Button>
+      </div>
 
       {editing ? (
         <form className="my-roster-item-form" onSubmit={handleSave}>
@@ -104,14 +121,21 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
         </form>
       ) : (
         <>
-          <p className="my-roster-item-note">
-            {entry.note ? entry.note : <em>No note yet.</em>}
-          </p>
+          {entry.note && (
+            <p className="my-roster-item-note">
+              <span className="my-roster-item-note-label">Note:</span> {entry.note}
+            </p>
+          )}
           <div className="my-roster-item-actions">
             <Button size="sm" onClick={() => setEditing(true)}>
-              Edit
+              {entry.note ? "Edit note" : "Add note"}
             </Button>
-            <Button variant="danger" size="sm" onClick={() => onRemove(entry.id)}>
+            <Button
+              variant="danger"
+              size="sm"
+              aria-label={`Remove ${player.name}`}
+              onClick={() => onRemove(entry.id)}
+            >
               Remove
             </Button>
           </div>
@@ -121,18 +145,44 @@ function MyRosterItem({ entry, player, slot, moveOptions, onMove, onUpdate, onRe
   );
 }
 
-// One row of the lineup: the slot's name, then its player or "Open".
-function LineupRow({ label, row, renderItem }) {
+// One row of the lineup: the slot's name, then its player, or "Empty" with a way to find one.
+// `find` is { label, onClick } for an empty starting slot.
+function LineupRow({ label, row, renderItem, find }) {
   return (
     <li className="lineup-slot">
       <Tag mono className="slot">{label}</Tag>
-      {row ? renderItem(row) : <p className="lineup-open">Open</p>}
+      {row ? (
+        renderItem(row)
+      ) : (
+        <div className="lineup-open">
+          <span>Empty</span>
+          {find && (
+            <Button variant="ghost" size="sm" onClick={find.onClick}>
+              {find.label}
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+// The empty bench or IR spots, as one row: "6 empty bench spots".
+function EmptySpots({ count, label }) {
+  if (count <= 0) return null;
+  return (
+    <li className="lineup-slot">
+      <Tag mono className="slot">{label}</Tag>
+      <p className="lineup-open lineup-open-many">
+        {count} empty {label === "IR" ? "IR" : "bench"} {count === 1 ? "spot" : "spots"}
+      </p>
     </li>
   );
 }
 
 // The lineup for the chosen format: starting slots, then bench and IR. `onPlayerClick(player)`
-// opens a player's page. `formats` are the
+// opens a player's page; `onFindPlayers(positions)` opens search for an empty slot's positions;
+// `onApplySuggestion(moves)` makes a suggestion's moves. `formats` are the
 // lineup formats (from toLineupFormat) and `formatId` the chosen one's id. `slots` maps each
 // player id to the slot they fill (from placeEntries); `limit` is the format's roster size,
 // which players on IR don't count toward.
@@ -148,9 +198,18 @@ function MyRosterPage({
   onUpdate,
   onRemove,
   onPlayerClick,
+  onFindPlayers,
+  onApplySuggestion,
 }) {
   // The format the user picked, waiting for them to confirm the move to the bench.
   const [pendingFormat, setPendingFormat] = useState(null);
+  const confirmRef = useRef(null);
+  const formatSelect = useRef(null);
+
+  // The confirmation takes focus when it opens, so keyboard users land on the choice.
+  useEffect(() => {
+    if (pendingFormat) confirmRef.current?.focus();
+  }, [pendingFormat]);
   const format = formats.find((f) => f.id === formatId);
 
   // The formats come from the backend; there's no lineup to draw until they arrive.
@@ -172,7 +231,10 @@ function MyRosterPage({
   const inSlot = (slot) => rows.filter((row) => row.slot === slot);
   const benchRows = inSlot(BENCH);
   const irRows = inSlot(IR);
-  const suggestions = benchSuggestions(rows.map((row) => ({ ...row.player, slot: row.slot })));
+  const suggestions = benchSuggestions(
+    rows.map((row) => ({ ...row.player, slot: row.slot })),
+    { irOpen: Math.max(0, format.ir - irRows.length) },
+  );
 
   function moveOptions(row) {
     const irFull = irRows.length >= format.ir && row.slot !== IR;
@@ -180,7 +242,7 @@ function MyRosterPage({
       const occupant = rows.find((r) => r.slot === s);
       return {
         id: s.id,
-        label: `${s.label} — ${occupant ? occupant.player.name : "open"}`,
+        label: `${s.label} — ${occupant ? occupant.player.name : "empty"}`,
         disabled: !canMoveTo(format, s.id, row.player.position),
       };
     });
@@ -206,13 +268,17 @@ function MyRosterPage({
       onOpen={onPlayerClick}
     />
   );
-  // Filled spots first, then "Open" for each spot left, up to the format's count.
+  // Filled spots first, then one row for however many are left empty.
   const spots = (filled, count, label) => [
     ...filled.map((row) => <LineupRow key={row.entry.id} label={label} row={row} renderItem={renderItem} />),
-    ...Array.from({ length: Math.max(0, count - filled.length) }, (_, i) => (
-      <LineupRow key={`open-${i}`} label={label} />
-    )),
+    <EmptySpots key="empty" count={count - filled.length} label={label} />,
   ];
+  // "Find a QB" for an empty starting slot; a slot taking several positions (FLEX) says "player".
+  const findFor = (slot) =>
+    onFindPlayers && {
+      label: slot.allowed.length > 2 ? "Find a player" : `Find a ${slot.label}`,
+      onClick: () => onFindPlayers(slot.allowed),
+    };
 
   const count = entries.filter((e) => e.slot !== IR.slot).length;
 
@@ -226,6 +292,7 @@ function MyRosterPage({
       <Card className="lineup-format">
         <label htmlFor="lineup-format">Format</label>
         <select
+          ref={formatSelect}
           id="lineup-format"
           value={formatId}
           onChange={(e) => setPendingFormat(e.target.value)}
@@ -246,6 +313,7 @@ function MyRosterPage({
           </p>
           <div className="my-roster-item-actions">
             <Button
+              ref={confirmRef}
               variant="primary"
               size="sm"
               onClick={() => {
@@ -255,7 +323,14 @@ function MyRosterPage({
             >
               Switch format
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setPendingFormat(null)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setPendingFormat(null);
+                formatSelect.current?.focus();
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -267,7 +342,14 @@ function MyRosterPage({
           <h2>Lineup suggestions</h2>
           <ul className="lineup-suggestions" aria-label="Lineup suggestions">
             {suggestions.map((s) => (
-              <li key={s.starter.id}>{s.text}</li>
+              <li key={s.starter.id}>
+                <span>{s.text}</span>
+                {onApplySuggestion && (
+                  <Button size="sm" onClick={() => onApplySuggestion(s.moves)}>
+                    Apply
+                  </Button>
+                )}
+              </li>
             ))}
           </ul>
         </Card>
@@ -275,7 +357,7 @@ function MyRosterPage({
 
       {entries.length === 0 && (
         <EmptyState title="Your roster is empty." className="my-roster-empty">
-          Use "Add to roster" on any eligible player card.
+          Add QBs, RBs, WRs, TEs, kickers and team defenses with "Add to roster" on Teams or Search.
         </EmptyState>
       )}
 
@@ -283,7 +365,13 @@ function MyRosterPage({
         <h2 id="lineup-starters">Starters</h2>
         <ul className="my-roster-list" aria-label="Starters">
           {format.starters.map((s) => (
-            <LineupRow key={s.id} label={s.label} row={rows.find((r) => r.slot === s)} renderItem={renderItem} />
+            <LineupRow
+              key={s.id}
+              label={s.label}
+              row={rows.find((r) => r.slot === s)}
+              renderItem={renderItem}
+              find={findFor(s)}
+            />
           ))}
         </ul>
       </section>

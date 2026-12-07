@@ -16,9 +16,9 @@ describe("availability", () => {
 
   it("tags IR on its own, and Out or Doubtful with the injury", () => {
     expect(injuryTag(player("IR", "Knee"))).toBe("IR");
-    expect(injuryTag(player("OUT", "Hamstring"))).toBe("OUT: Hamstring");
-    expect(injuryTag(player("DOUBTFUL", "Ankle"))).toBe("DOUBTFUL: Ankle");
-    expect(injuryTag(player("OUT"))).toBe("OUT");
+    expect(injuryTag(player("OUT", "Hamstring"))).toBe("Out · Hamstring");
+    expect(injuryTag(player("DOUBTFUL", "Ankle"))).toBe("Doubtful · Ankle");
+    expect(injuryTag(player("OUT"))).toBe("Out");
     expect(injuryTag(player("QUESTIONABLE", "Knee"))).toBeNull();
   });
 

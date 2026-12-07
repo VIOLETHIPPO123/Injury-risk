@@ -19,3 +19,20 @@ export async function getLatestInjuryReport() {
   }
   return response.json();
 }
+
+// How current the data is (GET /data-freshness): { snapsSeason, snapsWeek, injurySeason,
+// injuryWeek }, each null before its first load.
+export async function getDataFreshness() {
+  const response = await fetch(`${API_BASE_URL}/data-freshness`);
+  if (!response.ok) throw new Error(`GET /data-freshness failed with status ${response.status}`);
+  return response.json();
+}
+
+// "Snaps through week 12 · Week 13 injury report", or null when neither is known.
+export function describeFreshness(freshness) {
+  if (!freshness) return null;
+  const parts = [];
+  if (freshness.snapsWeek) parts.push(`Snaps through week ${freshness.snapsWeek}`);
+  if (freshness.injuryWeek) parts.push(`Week ${freshness.injuryWeek} injury report`);
+  return parts.length ? parts.join(" · ") : null;
+}

@@ -25,16 +25,29 @@ export function isQuestionable(player) {
   return availabilityOf(player) === AVAILABILITY.QUESTIONABLE;
 }
 
-// The tag shown in place of the ACWR: "IR", or the status and injury, e.g. "OUT: Hamstring".
+const WORDS = { IR: "IR", OUT: "Out", DOUBTFUL: "Doubtful", QUESTIONABLE: "Questionable" };
+
+// The tag shown in place of the ACWR: "IR", or the status and injury, e.g. "Out · Hamstring".
 // null for a player who isn't injured.
 export function injuryTag(player) {
   if (!isInjured(player)) return null;
-  const availability = availabilityOf(player);
-  if (availability === AVAILABILITY.IR || !player.injury) return availability;
-  return `${availability}: ${player.injury}`;
+  const word = WORDS[availabilityOf(player)];
+  return player.injury && word !== "IR" ? `${word} · ${player.injury}` : word;
 }
 
-// What the "Q" badge says to a screen reader: "Questionable: Knee".
+// The questionable tag: "Q · Knee", and its full form for screen readers, "Questionable: Knee".
+export function questionableTag(player) {
+  return player.injury ? `Q · ${player.injury}` : "Q";
+}
+
 export function questionableLabel(player) {
   return player.injury ? `Questionable: ${player.injury}` : "Questionable";
+}
+
+// How a sentence says it: "is on injured reserve", "is out (hamstring)", "is doubtful (ankle)".
+export function injuryPhrase(player) {
+  const availability = availabilityOf(player);
+  if (availability === AVAILABILITY.IR) return "is on injured reserve";
+  const status = WORDS[availability].toLowerCase();
+  return player.injury ? `is ${status} (${player.injury.toLowerCase()})` : `is ${status}`;
 }

@@ -77,12 +77,12 @@ test("no roster button or badge is shown without roster controls", () => {
 
 // ---------- Availability (DEV-115) ----------
 
-const card = () => screen.getByRole("button", { name: /Jacoby Brissett/ });
+const card = () => screen.getByRole("heading", { name: "Jacoby Brissett" }).closest("article");
 
 test.each([
   ["IR", "Knee", "IR"],
-  ["OUT", "Hamstring", "OUT: Hamstring"],
-  ["DOUBTFUL", "Ankle", "DOUBTFUL: Ankle"],
+  ["OUT", "Hamstring", "Out · Hamstring"],
+  ["DOUBTFUL", "Ankle", "Doubtful · Ankle"],
 ])("a %s player shows the injured tag and no ACWR", (availability, injury, tag) => {
   render(<PlayerCard {...PLAYER} availability={availability} injury={injury} />);
 
@@ -96,7 +96,7 @@ test("a questionable player keeps his ACWR, with a Q badge", () => {
   render(<PlayerCard {...PLAYER} availability="QUESTIONABLE" injury="Knee" />);
 
   expect(screen.getByText(/1\.08/)).toBeInTheDocument();
-  expect(screen.getByLabelText("Questionable: Knee")).toHaveTextContent("Q");
+  expect(screen.getByLabelText("Questionable: Knee")).toHaveTextContent("Q · Knee");
   expect(card()).not.toHaveClass("injured");
 });
 
@@ -106,4 +106,49 @@ test.each([["AVAILABLE"], [undefined]])("an available player (%s) shows his ACWR
   expect(screen.getByText("1.08")).toBeInTheDocument();
   expect(screen.queryByText("Q")).not.toBeInTheDocument();
   expect(document.querySelector(".injury-tag")).toBeNull();
+});
+
+// ---------- Structure (DEV-112 redesign) ----------
+
+test("the player's name is the button that opens him, so Add to roster isn't nested in another button", async () => {
+  const user = (await import("@testing-library/user-event")).default.setup();
+  const onClick = vi.fn();
+  render(<PlayerCard {...PLAYER} onClick={onClick} roster={roster()} />);
+
+  const name = screen.getByRole("button", { name: "Jacoby Brissett" });
+  expect(name.closest("h2")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "Add to roster" }).closest("h2")).toBeNull();
+  name.focus();
+  await user.keyboard("{Enter}");
+
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test("labels the snap counts, and shows the 4-game average as a whole number", () => {
+  render(<PlayerCard {...PLAYER} />);
+
+  expect(screen.getByText("Snaps last game").nextSibling).toHaveTextContent("68");
+  expect(screen.getByText("4-game avg").nextSibling).toHaveTextContent("63");
+  expect(screen.getByText("ACWR")).toBeInTheDocument();
+});
+
+test("a card without a button still has its footer row, so a row of cards lines up", () => {
+  render(<PlayerCard {...PLAYER} />);
+
+  expect(card().querySelector(".player-card-footer")).not.toBeNull();
+});
+
+test("a rostered player's card is ringed and marked Mine, and still says so in words", () => {
+  render(<PlayerCard {...PLAYER} roster={roster({ ids: new Set([7]) })} />);
+
+  expect(card()).toHaveClass("on-roster");
+  expect(screen.getByText("✓ Mine")).toHaveAttribute("aria-hidden", "true");
+  expect(screen.getByText("On my roster")).toBeInTheDocument();
+});
+
+test("a player who isn't rostered has no ring", () => {
+  render(<PlayerCard {...PLAYER} roster={roster()} />);
+
+  expect(card()).not.toHaveClass("on-roster");
+  expect(screen.queryByText("✓ Mine")).not.toBeInTheDocument();
 });

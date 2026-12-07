@@ -1,15 +1,19 @@
+/* The menu sits at the start of every sub-page's toolbar (PageLayout); it never floats over content. */
 .nav-menu {
-  position: fixed;
-  top: var(--space-6);
-  left: var(--space-6);
+  position: relative;
   z-index: 20;
+}
+
+.nav-menu-toggle.btn {
+  padding: var(--space-2) var(--space-3);
+  min-height: 44px;
 }
 
 .hamburger-icon {
   display: inline-flex;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-1);
   width: 20px;
 }
 
@@ -20,6 +24,10 @@
   border-radius: 1px;
 }
 
+.nav-menu-label {
+  font-size: var(--font-sm);
+}
+
 .nav-menu-dropdown {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -27,9 +35,9 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  min-width: 200px;
   margin: 0;
-  padding: var(--space-3);
+  padding: var(--space-2);
   list-style: none;
   background: var(--bg);
   border: 1px solid var(--border);
@@ -37,7 +45,34 @@
   box-shadow: var(--shadow);
 }
 
-.nav-menu-dropdown .btn {
+.nav-menu-item {
+  display: block;
   width: 100%;
-  white-space: nowrap;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-h);
+  font: inherit;
+  font-size: var(--font-base);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--accent-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &.current {
+    border-left-color: var(--accent-strong);
+    background: var(--accent-bg);
+    color: var(--accent-strong);
+    font-weight: 600;
+  }
 }

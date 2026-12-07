@@ -1,33 +1,113 @@
+/* Every page shares one frame, so headers line up on the same left edge; the width only limits
+   the content under it. */
 .page {
   box-sizing: border-box;
   width: 100%;
+  max-width: var(--content-wide);
   margin: 0 auto;
   text-align: left;
 }
 
-.page-narrow {
-  max-width: var(--content-narrow);
-}
-
-.page-medium {
-  max-width: var(--content-medium);
-}
-
-.page-wide {
-  max-width: var(--content-wide);
-}
-
-/* The whole app's width, e.g. a team's formation of six cards a row. */
 .page-full {
   max-width: none;
 }
 
-.page-header {
-  margin: var(--space-4) 0 var(--space-6);
+.page-narrow > .page-content {
+  max-width: var(--content-narrow);
 }
 
-.page-header .roster-link {
-  margin-bottom: var(--space-3);
+.page-medium > .page-content {
+  max-width: var(--content-medium);
+}
+
+.page-full > .page-header,
+.page-full > .page-toolbar {
+  max-width: var(--content-wide);
+  margin-inline: auto;
+}
+
+/* The menu and the back link: sticky, so the menu is always one tap away, and solid, so
+   content scrolls under it instead of showing through. */
+.page-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  background: var(--bg);
+
+  .roster-link {
+    margin: 0;
+  }
+}
+
+/* Each page takes its home-page section's color (App's SectionContext); others the brand's. */
+.page {
+  --section-color: var(--accent);
+}
+
+.section-roster {
+  --section-color: var(--section-roster);
+}
+
+.section-search {
+  --section-color: var(--section-search);
+}
+
+.section-my-roster {
+  --section-color: var(--section-my-roster);
+}
+
+.section-about {
+  --section-color: var(--section-about);
+}
+
+/* The title area, with a faint glow of the section's color behind it, like the home page's. */
+.page-header {
+  position: relative;
+  isolation: isolate;
+  margin: var(--space-3) 0 var(--space-6);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px auto auto -80px;
+    z-index: -1;
+    width: min(480px, 100vw);
+    height: 180px;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--section-color) 16%, transparent),
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+
+.page-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The section's icon, as on its home-page card. */
+.page-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--space-2);
+  border-radius: 10px;
+  color: var(--section-color);
+  background: color-mix(in srgb, var(--section-color) 14%, transparent);
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 .page-title-row {
@@ -38,13 +118,18 @@
   gap: var(--space-3);
 }
 
-/* A sub-page's title: smaller than the site's own in the header above it. */
+/* A sub-page's title. */
 .page .page-title {
   margin: 0;
   font-size: var(--font-3xl);
+  font-weight: 650;
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
+
+  &:focus {
+    outline: none;
+  }
 
   @media (max-width: 640px) {
     font-size: var(--font-2xl);
@@ -62,10 +147,30 @@
   color: var(--text);
 }
 
+/* The page's content fades and rises in once, like the home page's cards (but quicker). */
 .page-content {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  animation: page-rise 0.35s var(--ease-out) both;
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-content {
+    animation: none;
+  }
 }
 
 /* A section heading inside a page. */

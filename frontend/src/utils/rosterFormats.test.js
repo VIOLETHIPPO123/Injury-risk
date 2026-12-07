@@ -58,18 +58,18 @@ describe("toLineupFormat", () => {
     }
   });
 
-  it("lets FB into RB slots, PK into K and D/ST into DEF", () => {
+  it("lets FB into RB slots, PK into K and team defenses (DEF) into DEF", () => {
     const allowed = (id) => ESPN.starters.find((s) => s.id === id).allowed;
     expect(allowed("RB1")).toEqual(["RB", "FB"]);
     expect(allowed("K")).toEqual(["PK"]);
-    expect(allowed("DEF")).toEqual(["D/ST"]);
+    expect(allowed("DEF")).toEqual(["DEF"]);
     expect(allowed("FLEX")).toEqual(["RB", "FB", "WR", "TE"]);
   });
 });
 
 describe("isRosterEligible", () => {
   it("allows the fantasy positions, including fullbacks and place kickers", () => {
-    for (const position of ["QB", "RB", "FB", "WR", "TE", "PK"]) {
+    for (const position of ["QB", "RB", "FB", "WR", "TE", "PK", "DEF"]) {
       expect(isRosterEligible(position)).toBe(true);
     }
   });

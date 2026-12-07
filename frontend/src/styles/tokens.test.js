@@ -32,7 +32,8 @@ function properties(block) {
 }
 
 const darkStart = TOKENS.indexOf("@media (prefers-color-scheme: dark)");
-const LIGHT = properties(TOKENS.slice(0, darkStart));
+// The light theme is the first :root block; overrides (the phone sizes, dark mode) follow it.
+const LIGHT = properties(TOKENS.slice(0, TOKENS.indexOf("@media")));
 const DARK = { ...LIGHT, ...properties(TOKENS.slice(darkStart)) };
 
 // A token's color as [r, g, b, alpha], following var() references.
@@ -84,6 +85,7 @@ const PAIRS = [
   ["text-h", "bg", 4.5],
   ["text", "surface-sunken", 4.5],
   ["text-h", "surface-sunken", 4.5],
+  ["text-h", "surface-raised", 4.5],
   ["accent-strong", "bg", 4.5],
   ["accent-strong", "accent-bg", 4.5],
   ["on-accent", "accent-strong", 4.5],
@@ -92,6 +94,9 @@ const PAIRS = [
   ["risk-high-text", "bg", 4.5],
   ["risk-unknown-text", "bg", 4.5],
   ["risk-low-text", "risk-low-bg", 4.5],
+  ["risk-light-text", "risk-light-bg", 4.5],
+  ["risk-light-text", "bg", 4.5],
+  ["risk-light", "bg", 3],
   ["risk-medium-text", "risk-medium-bg", 4.5],
   ["risk-high-text", "risk-high-bg", 4.5],
   ["risk-unknown-text", "surface-sunken", 4.5],
@@ -121,9 +126,9 @@ describe.each([
 });
 
 describe("tokens", () => {
-  it("are each defined once per theme", () => {
+  it("are each defined once per block (the light theme, then each override)", () => {
     const names = (block) => [...block.matchAll(/^\s*--([\w-]+):/gm)].map((m) => m[1]);
-    for (const block of [TOKENS.slice(0, darkStart), TOKENS.slice(darkStart)]) {
+    for (const block of TOKENS.split("@media")) {
       const all = names(block);
       expect(all.filter((name, i) => all.indexOf(name) !== i)).toEqual([]);
     }
@@ -143,7 +148,7 @@ describe("tokens", () => {
       .filter(([path]) => path.endsWith(".css"))
       .flatMap(([path, text]) => [...text.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => `${path}: ${m[1]}`))
       // Per-element values a component sets from a token, e.g. a feature card's own color.
-      .filter((line) => !/--(card-color|shift)$/.test(line));
+      .filter((line) => !/--(card-color|section-color|shift)$/.test(line));
     expect(offenders).toEqual([]);
   });
 });

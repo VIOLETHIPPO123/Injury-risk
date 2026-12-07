@@ -27,12 +27,13 @@ function SignUpPage({ onSignedIn, onSwitchToSignIn, onGoogle, signUp = defaultSi
         ) : (
           <AuthForm
             submitLabel="Sign up"
+            busyLabel="Creating account…"
             passwordAutoComplete="new-password"
             confirmPassword
             onSubmit={handleSubmit}
           />
         )}
-        {onGoogle && <GoogleSignInButton onClick={onGoogle} />}
+        {onGoogle && <GoogleSignInButton onClick={onGoogle} label="Continue with Google" />}
       </Card>
       <p className="auth-switch">
         Already have an account?{" "}

@@ -16,7 +16,7 @@ describe("NavMenu", () => {
   it("hides the dropdown items until the toggle is clicked", () => {
     render(<NavMenu items={items} />);
 
-    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -27,8 +27,8 @@ describe("NavMenu", () => {
     await user.click(toggle());
 
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("menuitem", { name: "Roster" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Search" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Roster" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
   });
 
   it("closes when the toggle is clicked again", async () => {
@@ -38,7 +38,7 @@ describe("NavMenu", () => {
     await user.click(toggle());
     await user.click(toggle());
 
-    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("calls the item's onClick and closes the menu when an item is selected", async () => {
@@ -47,10 +47,10 @@ describe("NavMenu", () => {
     render(<NavMenu items={[{ label: "Roster", onClick }]} />);
 
     await user.click(toggle());
-    await user.click(screen.getByRole("menuitem", { name: "Roster" }));
+    await user.click(screen.getByRole("button", { name: "Roster" }));
 
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("closes when clicking outside the menu", async () => {
@@ -63,10 +63,39 @@ describe("NavMenu", () => {
     );
 
     await user.click(toggle());
-    expect(screen.getByRole("menuitem", { name: "Roster" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Roster" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Outside" }));
 
-    expect(screen.queryByRole("menuitem")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("marks the current page", async () => {
+    const user = userEvent.setup();
+    render(<NavMenu items={[{ label: "Home", onClick: vi.fn() }, { label: "Search", onClick: vi.fn(), current: true }]} />);
+
+    await user.click(toggle());
+
+    expect(screen.getByRole("button", { name: "Search" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Home" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("closes on Escape and puts focus back on the toggle", async () => {
+    const user = userEvent.setup();
+    render(<NavMenu items={items} />);
+
+    await user.click(toggle());
+    await user.tab();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(toggle()).toHaveFocus();
+  });
+
+  it("is a labelled navigation landmark, not an ARIA menu", () => {
+    render(<NavMenu items={items} />);
+
+    expect(screen.getByRole("navigation", { name: "Main" })).toContainElement(toggle());
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });

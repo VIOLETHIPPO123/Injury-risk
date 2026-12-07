@@ -21,7 +21,10 @@ async function request(method, path, body) {
       // No JSON body: the status alone will have to do.
     }
     const message = `${method} ${path} failed with status ${response.status}`;
-    throw new Error(reason ? `${message}: ${reason}` : message);
+    const error = new Error(reason ? `${message}: ${reason}` : message);
+    // The backend's own words, for the user; the message is for developers.
+    error.reason = reason;
+    throw error;
   }
   // DELETE answers 204 No Content, so there is no body to parse.
   return response.status === 204 ? null : response.json();

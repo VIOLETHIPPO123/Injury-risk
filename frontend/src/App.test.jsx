@@ -100,6 +100,9 @@ beforeEach(() => {
       if (url.endsWith("/injuries")) return jsonResponse(200, []);
       if (url.endsWith("/workload")) return jsonResponse(200, []);
       if (url.endsWith("/injuries/latest-report")) return jsonResponse(200, { season: 2026, week: 13 });
+      if (url.endsWith("/data-freshness")) {
+        return jsonResponse(200, { snapsSeason: 2026, snapsWeek: 12, injurySeason: 2026, injuryWeek: 13 });
+      }
       throw new Error(`Unexpected request: ${method} ${url}`);
     }),
   );
@@ -109,6 +112,13 @@ function rosterGetCalls() {
   return fetch.mock.calls.filter(
     ([url, opts]) => url.endsWith("/roster") && opts?.method === "GET",
   );
+}
+
+// Picks a slot for a player on My Roster, then presses Move.
+function moveTo(playerName, slotId) {
+  const select = screen.getByRole("combobox", { name: `Move ${playerName}` });
+  fireEvent.change(select, { target: { value: slotId } });
+  fireEvent.click(within(select.closest(".my-roster-move")).getByRole("button", { name: "Move" }));
 }
 
 // The homepage has no menu; its feature cards lead to each section.
@@ -174,7 +184,7 @@ describe("homepage animation", () => {
     await renderHome(PLAYERS);
 
     expect(screen.getByTestId("home-backdrop")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^Roster/ })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Teams/ })).toHaveTextContent(
       "Browse all 1 teams",
     );
     expect(screen.getByRole("button", { name: /Search/ })).toHaveTextContent(
@@ -224,8 +234,10 @@ describe("the title links home", () => {
     await renderHome();
     await user.click(featureCard("About"));
 
-    // The title is the first thing on the page, so one Tab from the top reaches it.
+    // The skip link comes first, then the title.
     document.activeElement.blur();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveFocus();
     await user.tab();
     expect(homeTitle()).toHaveFocus();
     await user.keyboard("{Enter}");
@@ -251,7 +263,7 @@ describe("the title links home", () => {
     await renderHome();
     const letters = screen.getAllByTestId("staggered-text")[0];
 
-    await user.click(featureCard("Roster"));
+    await user.click(featureCard("Teams"));
     expect(homeTitle()).not.toHaveAttribute("aria-current");
     await user.click(homeTitle());
 
@@ -275,15 +287,15 @@ describe("navigation menu", () => {
 
     await user.click(menuToggle());
 
-    expect(screen.getByRole("menuitem", { name: "Roster" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Teams" })).toBeInTheDocument();
   });
 
   it("is part of the one page layout every sub-page uses", async () => {
     const user = userEvent.setup();
     await renderHome();
-    const layout = () => document.querySelector("main.app > section.page");
+    const layout = () => document.querySelector("#content > section.page");
 
-    for (const label of ["Roster", "Search", "My Roster", "About"]) {
+    for (const label of ["Teams", "Search", "My Roster", "About"]) {
       await user.click(homeTitle());
       await user.click(featureCard(label));
       expect(layout()).toContainElement(menuToggle());
@@ -294,7 +306,7 @@ describe("navigation menu", () => {
   });
 
   it.each([
-    ["Roster", "Rosters"],
+    ["Teams", "Teams"],
     ["Search", "Search Players"],
     ["My Roster", "My Roster"],
     ["About", "About Sidelined"],
@@ -307,7 +319,7 @@ describe("navigation menu", () => {
       await user.click(featureCard(label === "About" ? "Search" : "About"));
 
       await user.click(menuToggle());
-      await user.click(screen.getByRole("menuitem", { name: label }));
+      await user.click(screen.getByRole("button", { name: label }));
 
       expect(
         screen.getByRole("heading", { name: pageHeading }),
@@ -324,7 +336,7 @@ describe("navigation menu", () => {
 
     await user.click(screen.getByRole("button", { name: "Compare" }));
 
-    const panel = screen.getByRole("complementary", { name: "Compare with my roster" });
+    const panel = screen.getByRole("dialog", { name: "Compare with my roster" });
     expect(within(panel).getByRole("heading", { name: "Search Players" })).toBeInTheDocument();
     expect(
       within(panel).queryByRole("button", { name: "Toggle navigation menu" }),
@@ -335,7 +347,7 @@ describe("navigation menu", () => {
 
 describe("back links", () => {
   it.each([
-    ["Roster", "Rosters"],
+    ["Teams", "Teams"],
     ["Search", "Search Players"],
     ["My Roster", "My Roster"],
     ["About", "About Sidelined"],
@@ -355,7 +367,7 @@ describe("back links", () => {
     await user.click(featureCard("About"));
     await user.click(screen.getByRole("button", { name: /what is acwr/i }));
 
-    await user.click(screen.getByRole("button", { name: "← Back to About" }));
+    await user.click(screen.getByRole("button", { name: "Back to About" }));
 
     expect(screen.getByRole("heading", { name: "About Sidelined" })).toBeInTheDocument();
   });
@@ -422,14 +434,14 @@ describe("roster updates without a page refresh", () => {
     expect(await screen.findByText("Monitor snaps")).toBeInTheDocument();
 
     // Act
-    fireEvent.click(screen.getByText("Edit"));
+    fireEvent.click(screen.getByText("Edit note"));
     fireEvent.change(screen.getByLabelText("Note"), {
       target: { value: "Snap share dropping" },
     });
     fireEvent.click(screen.getByText("Save"));
 
     // Assert — wait for the form to close, since the open textarea also contains the draft text.
-    expect(await screen.findByText("Edit")).toBeInTheDocument();
+    expect(await screen.findByText("Edit note")).toBeInTheDocument();
     expect(screen.getByText("Snap share dropping")).toBeInTheDocument();
     expect(screen.queryByText("Monitor snaps")).not.toBeInTheDocument();
     expect(rosterGetCalls()).toHaveLength(1);
@@ -461,12 +473,100 @@ describe("roster updates without a page refresh", () => {
 
     // Act
     fireEvent.click(menuToggle());
-    fireEvent.click(screen.getByRole("menuitem", { name: "Search" }));
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
     submitSearch("brissett");
 
     // Assert
     expect(screen.getByText("Add to roster")).toBeEnabled();
   });
+});
+
+describe("the DEV-112 redesign", () => {
+  test("Remove can be undone: the player comes back with the same note and slot", async () => {
+    savedEntries = [{ id: 1, playerId: 7, slot: "QB", note: "Watch his snaps" }];
+    const user = userEvent.setup();
+    await renderHome(PLAYERS);
+    await openMyRosterPage();
+
+    await user.click(await screen.findByRole("button", { name: "Remove Jacoby Brissett" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Removed Jacoby Brissett.");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+
+    const post = await waitFor(() => {
+      const call = fetch.mock.calls.find(([url, o]) => url.endsWith("/roster") && o?.method === "POST");
+      expect(call).toBeDefined();
+      return call;
+    });
+    expect(JSON.parse(post[1].body)).toEqual({ playerId: 7, note: "Watch his snaps" });
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([url, o]) => url.endsWith("/roster/1/slot") && o?.method === "PUT")).toBe(true));
+    expect(await screen.findByText("Watch his snaps")).toBeInTheDocument();
+  });
+
+  test("sub-pages say how current the data is; the home page doesn't", async () => {
+    await renderHome(PLAYERS);
+    expect(screen.queryByText(/Snaps through week/)).not.toBeInTheDocument();
+
+    fireEvent.click(featureCard("Search"));
+
+    expect(await screen.findByText("Snaps through week 12 · Week 13 injury report")).toBeInTheDocument();
+  });
+
+  test("a new page takes focus on its title and names the browser tab", async () => {
+    const user = userEvent.setup();
+    await renderHome(PLAYERS);
+
+    await user.click(featureCard("Search"));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Search Players" })).toHaveFocus();
+    expect(document.title).toBe("Search Players · Sidelined");
+  });
+
+  test("on sub-pages the site title isn't a second h1; the page's own title is", async () => {
+    await renderHome(PLAYERS);
+    fireEvent.click(featureCard("About"));
+
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["About Sidelined"]);
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#content");
+  });
+
+  test("players that couldn't load can be tried again", async () => {
+    getPlayers.mockRejectedValueOnce(new Error("Failed to fetch"));
+    getPlayers.mockResolvedValueOnce(PLAYERS);
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(await screen.findByText("Couldn't load the players.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByTestId("home-backdrop")).toBeInTheDocument();
+  });
+
+  test("a team defense can be added to the roster, for the DEF slot", async () => {
+    const defense = { id: 50, name: "Arizona Cardinals D/ST", team: "ARI", position: "DEF", snapsLastGame: 0, snapsLast4Games: 0 };
+    await renderHome([...PLAYERS, defense]);
+    fireEvent.click(featureCard("Search"));
+    submitSearch("cardinals");
+
+    fireEvent.click(screen.getByText("Add to roster"));
+
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([url, o]) => url.endsWith("/roster") && o?.method === "POST")).toBe(true));
+  });
+});
+
+test("a player can be added to the roster from his own page", async () => {
+  const user = userEvent.setup();
+  await renderHome(PLAYERS);
+  fireEvent.click(featureCard("Search"));
+  submitSearch("brissett");
+  await user.click(screen.getByRole("heading", { level: 2, name: "Jacoby Brissett" }));
+
+  await user.click(screen.getByRole("button", { name: "Add to roster" }));
+
+  expect(await screen.findByText("✓ On my roster")).toBeInTheDocument();
+  const post = fetch.mock.calls.find(([url, o]) => url.endsWith("/roster") && o?.method === "POST");
+  expect(JSON.parse(post[1].body)).toEqual({ playerId: 7, note: "" });
 });
 
 describe("search persistence", () => {
@@ -529,14 +629,14 @@ describe("search persistence", () => {
     await openSearchPage(user);
     await user.click(chip("Team", "PHI"));
     await user.click(screen.getByRole("button", { name: "Sort by risk" }));
-    await user.click(screen.getByRole("button", { name: "Reset" }));
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
     await user.click(homeTitle());
     await openSearchPage(user);
 
     expect(chip("Team", "PHI")).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Sort by risk" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryAllByRole("heading", { level: 2 })).toHaveLength(0);
-    expect(screen.getByText("Search a name or pick a position/team.")).toBeInTheDocument();
+    expect(screen.getByText("Type a player's name, or pick a position or team.")).toBeInTheDocument();
   });
 });
 
@@ -547,7 +647,7 @@ describe("opening a player and going back", () => {
       await user.click(featureCard(label));
     } else {
       await user.click(menuToggle());
-      await user.click(screen.getByRole("menuitem", { name: label }));
+      await user.click(screen.getByRole("button", { name: label }));
     }
   }
 
@@ -570,14 +670,14 @@ describe("opening a player and going back", () => {
     const user = userEvent.setup();
     await renderHome(PLAYERS);
 
-    await openMenuItem(user, "Roster");
+    await openMenuItem(user, "Teams");
     await user.click(screen.getByRole("button", { name: "ARI" }));
     await user.click(screen.getByRole("heading", { name: "Jacoby Brissett" }));
     expect(screen.getByRole("heading", { level: 1, name: "Jacoby Brissett" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Back to team page" }));
+    await user.click(screen.getByRole("button", { name: "Back to team" }));
 
-    expect(screen.getByRole("heading", { level: 1, name: "ARI" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Arizona Cardinals" })).toBeInTheDocument();
   });
 
   it("returns to My Roster when the player was opened from it", async () => {
@@ -598,10 +698,10 @@ describe("opening a player and going back", () => {
     const user = userEvent.setup();
     await renderHome(PLAYERS);
 
-    await openMenuItem(user, "Roster");
+    await openMenuItem(user, "Teams");
     await user.click(screen.getByRole("button", { name: "ARI" }));
     await user.click(screen.getByRole("heading", { name: "Jacoby Brissett" }));
-    await user.click(screen.getByRole("button", { name: "Back to team page" }));
+    await user.click(screen.getByRole("button", { name: "Back to team" }));
     await user.click(screen.getByRole("button", { name: "Back to teams" }));
     await user.click(homeTitle());
 
@@ -646,7 +746,7 @@ describe("roster limits and errors", () => {
 
     // Assert
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Roster error: POST /roster failed with status 404",
+      "Couldn't update your roster. Please try again.",
     );
     expect(screen.getByText("Add to roster")).toBeEnabled();
   });
@@ -670,7 +770,7 @@ describe("the lineup on My Roster", () => {
   test("benching a starter leaves their slot open instead of promoting another bench player", async () => {
     await openLineup();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Move Back One" }), { target: { value: "BN" } });
+    moveTo("Back One", "BN");
 
     await waitFor(() => expect(listText("Bench")).toContain("Back One"));
     expect(savedEntries.find((e) => e.id === 1).slot).toBe("BENCH");
@@ -684,7 +784,7 @@ describe("the lineup on My Roster", () => {
   test("moving a player into an occupied slot sends that slot's player to the bench", async () => {
     await openLineup();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Move Back Four" }), { target: { value: "RB1" } });
+    moveTo("Back Four", "RB1");
 
     await waitFor(() => expect(listText("Starters")).toContain("Back Four"));
     expect(listText("Bench")).toContain("Back One");
@@ -701,10 +801,10 @@ describe("the lineup on My Roster", () => {
       }),
     );
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Move Back Four" }), { target: { value: "IR" } });
+    moveTo("Back Four", "IR");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Roster error: PUT /roster/4/slot failed with status 409: Only a player with an Active injury can go on IR: 4",
+      "Couldn't update your roster. Only a player with an Active injury can go on IR: 4",
     );
     expect(listText("Bench")).toContain("Back Four");
   });
@@ -717,7 +817,7 @@ describe("the lineup on My Roster", () => {
 
     await waitFor(() => expect(screen.getByLabelText("Format")).toHaveValue("sleeper-default"));
     expect(savedFormatId).toBe("sleeper-default");
-    expect(within(screen.getByRole("list", { name: "Starters" })).getAllByText("Open")).toHaveLength(10);
+    expect(within(screen.getByRole("list", { name: "Starters" })).getAllByText("Empty")).toHaveLength(10);
     for (const p of RBS) expect(listText("Bench")).toContain(p.name);
   });
 
@@ -739,7 +839,7 @@ describe("the lineup on My Roster", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch format" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Roster error: PUT /roster/settings failed with status 400",
+      "Couldn't update your roster. Please try again.",
     );
     expect(screen.getByLabelText("Format")).toHaveValue("espn-standard");
   });
@@ -781,7 +881,8 @@ describe("signing in and the My Roster guard", () => {
     await user.click(featureCard("My Roster"));
     await signInWith(user, "wrong");
 
-    expect(await screen.findByText("Invalid login credentials")).toBeInTheDocument();
+    expect(await screen.findByText("That email and password don't match. Try again, or create an account."))
+      .toBeInTheDocument();
     expect(signInHeading()).toBeInTheDocument();
   });
 
@@ -796,7 +897,7 @@ describe("signing in and the My Roster guard", () => {
     await user.click(featureCard("My Roster"));
 
     expect(signInHeading()).toBeInTheDocument();
-    expect(screen.queryByText(/Roster error/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't update your roster/)).not.toBeInTheDocument();
   });
 
   test("a token the backend rejects sends the user to sign-in instead of showing an error, then back", async () => {
@@ -811,7 +912,7 @@ describe("signing in and the My Roster guard", () => {
     // The roster load on start-up was turned away, so the app goes straight to sign-in.
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Your session has expired");
-    expect(screen.queryByText(/Roster error/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't update your roster/)).not.toBeInTheDocument();
     expect(localStorage.getItem("sidelined.session")).toBeNull();
 
     // Signing in again goes back to where the user was: the homepage.
@@ -834,7 +935,7 @@ describe("signing in and the My Roster guard", () => {
     await user.click(screen.getByRole("button", { name: "Add to roster" }));
 
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
-    expect(screen.queryByText(/Roster error/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Couldn't update your roster/)).not.toBeInTheDocument();
     await signInWith(user);
     expect(await screen.findByRole("heading", { name: "Search Players" })).toBeInTheDocument();
   });
@@ -880,7 +981,7 @@ describe("signing in and the My Roster guard", () => {
     expect(await screen.findByText("Admin")).toBeInTheDocument();
   });
 
-  // ---------- Admin: Refresh player data ----------
+  // ---------- Admin: Refresh player data and inactive rosters ----------
 
   // The fake backend, with /me answering `role` and the refresh endpoint answering `refresh()`.
   function backendWith(role, refresh) {
@@ -888,15 +989,30 @@ describe("signing in and the My Roster guard", () => {
     fetch.mockImplementation((url, options) => {
       if (url.endsWith("/me")) return jsonResponse(200, { role });
       if (url.endsWith("/admin/players/refresh")) return refresh(options);
+      if (url.includes("/admin/rosters/inactive")) return jsonResponse(200, []);
       return realFetch(url, options);
     });
   }
 
   const refreshCalls = () => fetch.mock.calls.filter(([url]) => url.endsWith("/admin/players/refresh"));
 
-  test("a non-admin never sees the Refresh player data button", async () => {
-    backendWith("USER", () => jsonResponse(403, { error: "Admins only" }));
+  // Signs in as the role, waits for /me, and opens the admin page from the menu.
+  async function openAdminPage(user) {
+    await renderHome(PLAYERS);
+    await screen.findByText("Admin");
+    await user.click(featureCard("About"));
+    await user.click(menuToggle());
+    await user.click(screen.getByRole("button", { name: "Admin" }));
+  }
 
+  async function refreshNow(user) {
+    await user.click(screen.getByRole("button", { name: "Refresh player data" }));
+    await user.click(screen.getByRole("button", { name: "Refresh now" }));
+  }
+
+  test("a non-admin sees no admin tools anywhere", async () => {
+    backendWith("USER", () => jsonResponse(403, { error: "Admins only" }));
+    const user = userEvent.setup();
     await renderHome(PLAYERS);
 
     // Sign out only appears once signed in, and /me has answered by the time the roster shows.
@@ -904,9 +1020,14 @@ describe("signing in and the My Roster guard", () => {
     await waitFor(() => expect(fetch.mock.calls.some(([url]) => url.endsWith("/me"))).toBe(true));
     expect(screen.queryByRole("button", { name: "Refresh player data" })).not.toBeInTheDocument();
     expect(screen.queryByText("Admin")).not.toBeInTheDocument();
+
+    await user.click(featureCard("About"));
+    await user.click(menuToggle());
+    expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Admin" })).not.toBeInTheDocument();
   });
 
-  test("a signed-out visitor never sees the Refresh player data button", async () => {
+  test("a signed-out visitor never sees the admin tools", async () => {
     localStorage.clear();
 
     await renderHome(PLAYERS);
@@ -915,37 +1036,20 @@ describe("signing in and the My Roster guard", () => {
     expect(screen.queryByRole("button", { name: "Refresh player data" })).not.toBeInTheDocument();
   });
 
-  test("only an admin has the Inactive rosters menu item, and it opens the admin page", async () => {
+  test("an admin's menu has Admin, which opens the page with both tools; Refresh isn't by Sign out", async () => {
     backendWith("ADMIN", () => jsonResponse(200, {}));
-    const realFetch = fetch.getMockImplementation();
-    fetch.mockImplementation((url, options) =>
-      url.includes("/admin/rosters/inactive") ? jsonResponse(200, []) : realFetch(url, options));
     const user = userEvent.setup();
-    await renderHome(PLAYERS);
-    await screen.findByRole("button", { name: "Refresh player data" });
 
-    await user.click(featureCard("About"));
-    await user.click(menuToggle());
-    await user.click(screen.getByRole("menuitem", { name: "Inactive rosters" }));
+    await openAdminPage(user);
 
-    expect(screen.getByRole("heading", { level: 1, name: "Inactive rosters" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Admin" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Player data" })).toBeInTheDocument();
     expect(await screen.findByText("No rosters inactive for more than 60 days.")).toBeInTheDocument();
+    expect(within(document.querySelector(".account-bar")).queryByRole("button", { name: /Refresh/ }))
+      .not.toBeInTheDocument();
   });
 
-  test("a non-admin has no Inactive rosters menu item", async () => {
-    backendWith("USER", () => jsonResponse(403, { error: "Admins only" }));
-    const user = userEvent.setup();
-    await renderHome(PLAYERS);
-
-    await user.click(featureCard("About"));
-    await user.click(menuToggle());
-
-    expect(screen.getByRole("menuitem", { name: "Search" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Inactive rosters" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Inactive rosters" })).not.toBeInTheDocument();
-  });
-
-  test("an admin's Refresh player data runs the refresh, reloads the players and says what changed", async () => {
+  test("an admin's refresh asks first, then runs, reloads the players and says when and what changed", async () => {
     backendWith("ADMIN", () =>
       jsonResponse(200, {
         players: { added: 3, updated: 12, skipped: 1, defensesAdded: 0 },
@@ -955,35 +1059,37 @@ describe("signing in and the My Roster guard", () => {
       }),
     );
     const user = userEvent.setup();
-    await renderHome(PLAYERS);
+    await openAdminPage(user);
     const playerLoadsBefore = getPlayers.mock.calls.length;
 
-    await user.click(await screen.findByRole("button", { name: "Refresh player data" }));
+    await user.click(screen.getByRole("button", { name: "Refresh player data" }));
+    expect(refreshCalls()).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Refresh now" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "Player data refreshed: 3 new and 12 updated players, 1400 new and 2 corrected games. "
-        + "40 new and 5 updated injury reports; 240 on IR, 60 out, 10 doubtful, 90 questionable.",
-    );
+    const result = await screen.findByText(/^Refreshed at /);
+    expect(result).toHaveTextContent("Data now covers: snaps through week 12 · week 13 injury report.");
+    expect(screen.getByText("3 new and 12 updated players")).toBeInTheDocument();
+    expect(screen.getByText("240 on IR, 60 out, 10 doubtful, 90 questionable")).toBeInTheDocument();
     expect(refreshCalls()).toHaveLength(1);
     expect(refreshCalls()[0][1]).toEqual({
       method: "POST",
       headers: { Authorization: "Bearer test-token" },
     });
     expect(getPlayers.mock.calls.length).toBe(playerLoadsBefore + 1);
-    expect(screen.getByRole("button", { name: "Refresh player data" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByText(/^Refreshed at /)).not.toBeInTheDocument();
   });
 
-  test("while a refresh runs the button is disabled, so it can't be started twice", async () => {
+  test("while a refresh runs it can't be started twice, and it says it's working", async () => {
     let finish;
     backendWith("ADMIN", () => new Promise((resolve) => { finish = resolve; }));
     const user = userEvent.setup();
-    await renderHome(PLAYERS);
+    await openAdminPage(user);
 
-    await user.click(await screen.findByRole("button", { name: "Refresh player data" }));
+    await refreshNow(user);
 
-    const busy = await screen.findByRole("button", { name: "Refreshing player data…" });
-    expect(busy).toBeDisabled();
-    await user.click(busy);
+    expect(await screen.findByText(/Refreshing from nflverse…/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Refresh player data" })).not.toBeInTheDocument();
     expect(refreshCalls()).toHaveLength(1);
 
     finish(await jsonResponse(200, {
@@ -993,15 +1099,17 @@ describe("signing in and the My Roster guard", () => {
     expect(await screen.findByRole("button", { name: "Refresh player data" })).toBeEnabled();
   });
 
-  test("a refresh the backend turns down shows its reason", async () => {
+  test("a refresh the backend turns down says so plainly, with Try again", async () => {
     backendWith("ADMIN", () => jsonResponse(502, { error: "Couldn't download players" }));
     const user = userEvent.setup();
-    await renderHome(PLAYERS);
+    await openAdminPage(user);
 
-    await user.click(await screen.findByRole("button", { name: "Refresh player data" }));
+    await refreshNow(user);
 
-    expect(await screen.findByText("Refresh failed: Couldn't download players")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Refresh player data" })).toBeEnabled();
+    expect(await screen.findByText(
+      "The refresh didn't finish: Couldn't download players. The data shown hasn't changed.",
+    )).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 
   test("the Sign in button comes back to where the user was", async () => {

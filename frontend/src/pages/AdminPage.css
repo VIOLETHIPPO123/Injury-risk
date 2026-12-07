@@ -1,3 +1,81 @@
+.admin-refresh {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.admin-refresh-running {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid var(--accent-border);
+  border-top-color: var(--accent-strong);
+  border-radius: 50%;
+  animation: admin-spin 0.8s linear infinite;
+}
+
+@keyframes admin-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-spinner {
+    animation: none;
+  }
+}
+
+.admin-refresh-result {
+  align-self: stretch;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--risk-low);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-h);
+
+  &.failed {
+    border-left-color: var(--danger);
+    background: var(--danger-bg);
+  }
+}
+
+.admin-refresh-details {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  font-size: var(--font-sm);
+  color: var(--text);
+}
+
+.admin-refresh-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.admin-inactive {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-section-note {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--font-sm);
+}
+
 .admin-threshold {
   display: flex;
   flex-wrap: wrap;
@@ -15,13 +93,30 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     font: inherit;
+    font-size: var(--font-input);
     color: var(--text-h);
     background: var(--bg);
+
+    &[aria-invalid="true"] {
+      border-color: var(--danger);
+    }
   }
 }
 
-.admin-page .table caption {
+.admin-field-error {
+  flex-basis: 100%;
+  font-size: var(--font-sm);
+  color: var(--danger);
+}
+
+.admin-list.stale {
+  opacity: 0.5;
+}
+
+.admin-caption {
   padding: var(--space-4) var(--space-4) 0;
+  font-weight: 600;
+  color: var(--text-h);
 }
 
 .admin-page code {
@@ -44,5 +139,52 @@
   span {
     font-size: var(--font-xs);
     color: var(--danger);
+  }
+}
+
+.admin-refresh .admin-confirm {
+  justify-content: flex-start;
+
+  span {
+    font-size: var(--font-sm);
+    color: var(--text-h);
+  }
+}
+
+/* On a phone each roster is a card: label and value per line, the actions under them. */
+@media (max-width: 640px) {
+  .admin-list {
+    thead {
+      display: none;
+    }
+
+    tr,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 2px 0;
+      border: none;
+    }
+
+    td[data-label]::before {
+      content: attr(data-label) ": ";
+      color: var(--text);
+    }
+
+    .admin-actions {
+      padding-top: var(--space-2);
+      text-align: left;
+    }
+
+    .admin-confirm {
+      justify-content: flex-start;
+    }
   }
 }

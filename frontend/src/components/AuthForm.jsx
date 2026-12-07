@@ -11,7 +11,7 @@ const MISMATCH = "Passwords don't match";
 // is, the button is disabled, and once the user has typed in the second field or left it, a
 // message under it says the two don't match. That check is the browser's alone: onSubmit still
 // gets only the email and the one password.
-function AuthForm({ submitLabel, onSubmit, passwordAutoComplete, confirmPassword = false }) {
+function AuthForm({ submitLabel, busyLabel = "Please wait…", onSubmit, passwordAutoComplete, confirmPassword = false }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -85,9 +85,20 @@ function AuthForm({ submitLabel, onSubmit, passwordAutoComplete, confirmPassword
         </p>
       )}
 
-      <Button type="submit" variant="primary" disabled={submitting || mismatch}>
-        {submitting ? "Please wait…" : submitLabel}
+      <Button
+        type="submit"
+        variant="primary"
+        disabled={submitting || mismatch}
+        aria-describedby={mismatch && !showMismatch ? "auth-submit-hint" : undefined}
+      >
+        {submitting ? busyLabel : submitLabel}
       </Button>
+      {/* Why the button is off, before the user has reached the second field. */}
+      {mismatch && !showMismatch && (
+        <p id="auth-submit-hint" className="auth-hint">
+          Type the same password in both fields to sign up.
+        </p>
+      )}
     </form>
   );
 }

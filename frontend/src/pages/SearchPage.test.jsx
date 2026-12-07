@@ -48,7 +48,7 @@ test("the page opens with no player cards and a prompt", () => {
   renderPage();
 
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a position/team.")).toBeInTheDocument();
+  expect(screen.getByText("Type a player's name, or pick a position or team.")).toBeInTheDocument();
   expect(screen.queryByText("No players found")).not.toBeInTheDocument();
 });
 
@@ -59,7 +59,7 @@ test("a 1-character query shows no results and keeps the prompt", async () => {
   await typeQuery(user, "c");
 
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a position/team.")).toBeInTheDocument();
+  expect(screen.getByText("Type a player's name, or pick a position or team.")).toBeInTheDocument();
 });
 
 test("a 2-character query shows matching players after Enter, last-name matches first", async () => {
@@ -70,7 +70,7 @@ test("a 2-character query shows matching players after Enter, last-name matches 
 
   // Lamb matches on his last name, so he ranks above Landon Dickerson, who matches on his first.
   expect(shownNames()).toEqual(["CeeDee Lamb", "Landon Dickerson"]);
-  expect(screen.queryByText("Search a name or pick a position/team.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Type a player's name, or pick a position or team.")).not.toBeInTheDocument();
 });
 
 test("a query with no matches says No players found", async () => {
@@ -91,7 +91,7 @@ test("typing shows suggestions but no player cards until Enter is pressed", asyn
 
   expect(screen.getByRole("option", { name: /CeeDee Lamb/ })).toBeInTheDocument();
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a position/team.")).toBeInTheDocument();
+  expect(screen.getByText("Type a player's name, or pick a position or team.")).toBeInTheDocument();
 
   await user.keyboard("{Enter}");
   expect(shownNames()).toEqual(["CeeDee Lamb"]);
@@ -243,22 +243,22 @@ test("Reset clears the query and every chip and returns to the prompt", async ()
   await user.type(searchBox, "lamb");
   await user.click(chip("Position", "WR"));
   await user.click(chip("Team", "DAL"));
-  await user.click(screen.getByRole("button", { name: "Reset" }));
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
 
   expect(searchBox).toHaveValue("");
   expect(chip("Position", "WR")).toHaveAttribute("aria-pressed", "false");
   expect(chip("Team", "DAL")).toHaveAttribute("aria-pressed", "false");
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a position/team.")).toBeInTheDocument();
+  expect(screen.getByText("Type a player's name, or pick a position or team.")).toBeInTheDocument();
 });
 
 test("Reset is disabled until something is selected", async () => {
   const user = userEvent.setup();
   renderPage();
 
-  expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeDisabled();
   await user.click(chip("Team", "DAL"));
-  expect(screen.getByRole("button", { name: "Reset" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeEnabled();
 });
 
 // ---------- Parent-owned state (what App uses for persistence) ----------
@@ -282,7 +282,7 @@ test("when a parent owns the search, the page shows it and reports every change"
     sortDirection: "desc",
   });
 
-  await user.click(screen.getByRole("button", { name: "Reset" }));
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(onSearchChange).toHaveBeenLastCalledWith(EMPTY_SEARCH);
 });
 
@@ -309,7 +309,7 @@ test("with no query or filters, turning the sort on lists every player, highest 
   await user.click(sortToggle());
 
   expect(sortToggle()).toHaveAttribute("aria-pressed", "true");
-  expect(screen.queryByText("Search a name or pick a position/team.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Type a player's name, or pick a position or team.")).not.toBeInTheDocument();
   expect(shownNames()).toEqual([
     "Spiking Steve",
     "Spiking Sam",
@@ -358,12 +358,12 @@ test("Reset turns the sort off and puts the direction back to highest first", as
 
   await user.click(sortToggle());
   await user.click(screen.getByRole("button", { name: "Lowest risk first" }));
-  await user.click(screen.getByRole("button", { name: "Reset" }));
+  await user.click(screen.getByRole("button", { name: "Clear filters" }));
 
   expect(sortToggle()).toHaveAttribute("aria-pressed", "false");
   expect(screen.queryByRole("group", { name: "Sort order" })).not.toBeInTheDocument();
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a position/team.")).toBeInTheDocument();
+  expect(screen.getByText("Type a player's name, or pick a position or team.")).toBeInTheDocument();
 
   await user.click(sortToggle());
   expect(screen.getByRole("button", { name: "Highest risk first" })).toHaveAttribute("aria-pressed", "true");
@@ -376,7 +376,7 @@ test("with lockedPositions, the position chips are hidden and the page opens on 
 
   expect(screen.queryByRole("group", { name: "Position" })).not.toBeInTheDocument();
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a team.")).toBeInTheDocument();
+  expect(screen.getByText("Type a player's name, or pick a team.")).toBeInTheDocument();
 });
 
 test("in locked mode, team chips and the query only return the locked positions", async () => {
@@ -398,8 +398,8 @@ test("in locked mode, position selections from a shared search are ignored", () 
   });
 
   expect(shownNames()).toEqual([]);
-  expect(screen.getByText("Search a name or pick a team.")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
+  expect(screen.getByText("Type a player's name, or pick a team.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeDisabled();
 });
 
 // ---------- Choosing a result ----------
@@ -437,4 +437,46 @@ test("search results badge rostered players and offer Add to roster to the rest"
   // Tyler Guyton is an LT, which can't be rostered.
   const guyton = screen.getByRole("heading", { name: "Tyler Guyton" }).closest("article");
   expect(within(guyton).queryByRole("button", { name: /roster/i })).not.toBeInTheDocument();
+});
+
+// ---------- Counting, paging and the position chips (DEV-112 redesign) ----------
+
+test("says how many players match, and how they're sorted", async () => {
+  const user = userEvent.setup();
+  renderPage();
+
+  await user.click(chip("Team", "PHI"));
+  expect(screen.getByRole("status")).toHaveTextContent("4 players");
+
+  await user.click(screen.getByRole("button", { name: "Sort by risk" }));
+  expect(screen.getByRole("status")).toHaveTextContent("4 players · highest risk first");
+});
+
+test("shows the first 48 results, then more on request", async () => {
+  const user = userEvent.setup();
+  const many = Array.from({ length: 100 }, (_, i) => player(100 + i, `Depth Player${i}`, "KC", "WR"));
+  render(<SearchPage players={many} />);
+
+  await user.click(chip("Team", "KC"));
+  expect(shownNames()).toHaveLength(48);
+  expect(screen.getByRole("status")).toHaveTextContent("100 players");
+
+  await user.click(screen.getByRole("button", { name: "Show 48 more" }));
+  expect(shownNames()).toHaveLength(96);
+  await user.click(screen.getByRole("button", { name: "Show 4 more" }));
+  expect(shownNames()).toHaveLength(100);
+  expect(screen.queryByRole("button", { name: /^Show \d+ more$/ })).not.toBeInTheDocument();
+});
+
+test("puts the fantasy positions first, as a manager knows them, and the rest behind More", async () => {
+  const user = userEvent.setup();
+  render(<SearchPage players={[...PLAYERS, player(8, "Harrison Butker", "KC", "PK")]} />);
+  const positionChips = () =>
+    within(screen.getByRole("group", { name: "Position" })).getAllByRole("button").map((b) => b.textContent);
+
+  expect(positionChips()).toEqual(["QB", "RB", "WR", "K", "More positions (3)"]);
+  expect(chip("Position", "K")).toHaveAttribute("title", "Kicker");
+
+  await user.click(screen.getByRole("button", { name: "More positions (3)" }));
+  expect(positionChips()).toEqual(["QB", "RB", "WR", "K", "LT", "C", "LG", "Fewer"]);
 });

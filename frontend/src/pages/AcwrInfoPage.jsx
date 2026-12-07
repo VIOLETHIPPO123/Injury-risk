@@ -5,10 +5,10 @@ import "./AcwrInfoPage.css";
 // since this page explains the scale rather than computing it from real data.
 const RISK_SCALE = [
   {
-    tier: "medium",
+    tier: "light",
     range: "Below 0.8",
-    label: "Ramping up",
-    detail: "The player is working a lot less than usual right now.",
+    label: "Light workload",
+    detail: "The player is working a lot less than usual right now, or didn't play at all (0.00).",
   },
   {
     tier: "low",
@@ -47,7 +47,7 @@ function AcwrInfoPage({ onBack }) {
   return (
     <PageLayout
       title="Understanding ACWR"
-      back={{ label: "← Back to About", onClick: onBack }}
+      back={{ label: "Back to About", onClick: onBack }}
       width="medium"
       className="acwr-info-page"
     >
