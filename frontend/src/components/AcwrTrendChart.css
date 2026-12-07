@@ -1,35 +1,19 @@
-/* Same risk colors as the player cards. */
-.acwr-trend {
-  --risk-safe: #15803d;
-  --risk-caution: #b45309;
-  --risk-high: #b91c1c;
-
-  margin-top: 32px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .acwr-trend {
-    --risk-safe: #4ade80;
-    --risk-caution: #fbbf24;
-    --risk-high: #f87171;
-  }
-}
-
 .acwr-trend-header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 
   h2 {
     margin: 0;
-    font-size: 18px;
+    font-size: var(--font-md);
+    font-weight: 600;
     color: var(--text-h);
   }
 }
 
 .acwr-trend-message,
 .acwr-trend-summary {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   color: var(--text);
 }
 
@@ -39,7 +23,7 @@
 
 .acwr-trend-chart {
   position: relative;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 
   svg {
     display: block;
@@ -55,16 +39,16 @@
   }
 
   text {
-    font-size: 12px;
+    font-size: var(--font-xs);
     fill: var(--text);
   }
 
   &.risk-low rect {
-    fill: var(--risk-safe);
+    fill: var(--risk-low);
   }
 
   &.risk-medium rect {
-    fill: var(--risk-caution);
+    fill: var(--risk-medium);
   }
 
   &.risk-high rect {
@@ -74,8 +58,14 @@
 
 .acwr-trend-axis {
   text {
-    font-size: 12px;
+    font-size: var(--font-xs);
     fill: var(--text);
+  }
+
+  /* A missed game: in the high-risk color, so it stands out from a bye. */
+  .acwr-trend-out {
+    fill: var(--risk-high-text);
+    font-weight: 600;
   }
 }
 
@@ -97,11 +87,11 @@
   cursor: pointer;
 
   &.risk-low {
-    fill: var(--risk-safe);
+    fill: var(--risk-low);
   }
 
   &.risk-medium {
-    fill: var(--risk-caution);
+    fill: var(--risk-medium);
   }
 
   &.risk-high {
@@ -123,10 +113,10 @@
   flex-direction: column;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   background: var(--bg);
   box-shadow: var(--shadow);
-  font-size: 13px;
+  font-size: var(--font-sm);
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;

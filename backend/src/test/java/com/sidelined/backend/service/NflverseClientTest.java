@@ -107,9 +107,9 @@ class NflverseClientTest {
         // Assert
         nflverse.verify();
         assertEquals(List.of(
-            new DepthChartEntry("00-0034381", "ARI", "LDE", 1),
-            new DepthChartEntry("00-0026498", "LA", "QB", 1),
-            new DepthChartEntry("00-0030000", "LA", "QB", 2)), chart);
+            new DepthChartEntry("00-0034381", "ARI", "LDE", "1", 1),
+            new DepthChartEntry("00-0026498", "LA", "QB", "5", 1),
+            new DepthChartEntry("00-0030000", "LA", "QB", "5", 2)), chart);
     }
 
     @Test
@@ -126,7 +126,7 @@ class NflverseClientTest {
 
         // Assert
         nflverse.verify();
-        assertEquals(List.of(new DepthChartEntry("00-0033873", "KC", "QB", 1)), chart);
+        assertEquals(List.of(new DepthChartEntry("00-0033873", "KC", "QB", "5", 1)), chart);
     }
 
     @Test
@@ -162,9 +162,41 @@ class NflverseClientTest {
         // Assert
         nflverse.verify();
         assertEquals(List.of(
-            new SnapCount("StraCo01", "Cole Strange", 2026, 1, 57),
-            new SnapCount("MahoPa00", "Patrick Mahomes", 2026, 2, 80),
-            new SnapCount("MahoPa00", "Patrick Mahomes", 2026, 19, 71)), snapCounts);
+            new SnapCount("StraCo01", "Cole Strange", "LAC", 2026, 1, 57),
+            new SnapCount("MahoPa00", "Patrick Mahomes", "KC", 2026, 2, 80),
+            new SnapCount("MahoPa00", "Patrick Mahomes", "KC", 2026, 19, 71)), snapCounts);
+    }
+
+    @Test
+    void weeklyRosters_readEachPlayersTeamAndStatusByWeek() {
+        // Arrange: columns trimmed to the ones read, plus one around them.
+        String csv = "season,team,status,full_name,gsis_id,week,game_type\n"
+            + "2026,LA,ACT,Puka Nacua,00-0039075,9,REG\n"
+            + "2026,LA,RES,Puka Nacua,00-0039075,10,REG\n"
+            + "2026,CLE,INA,Deshaun Watson,00-0033537,x,REG\n";
+        nflverse.expect(requestTo(BASE + "/weekly_rosters/roster_weekly_2026.csv")).andRespond(withSuccess(csv, CSV));
+
+        // Act
+        List<WeeklyRosterEntry> rosters = client.weeklyRosters(2026).orElseThrow();
+
+        // Assert: the row with no week number is left out.
+        nflverse.verify();
+        assertEquals(List.of(
+            new WeeklyRosterEntry("00-0039075", "LA", 9, "ACT"),
+            new WeeklyRosterEntry("00-0039075", "LA", 10, "RES")), rosters);
+        assertTrue(rosters.get(1).isOnReserve());
+        assertFalse(rosters.get(0).isOnReserve());
+    }
+
+    @Test
+    void latestWeeklyRosters_noFileForThisYearYet_usesLastYears() {
+        Clock january2027 = Clock.fixed(Instant.parse("2027-01-19T20:00:00Z"), ZoneOffset.UTC);
+        NflverseClient januaryClient = new NflverseClient(builder, BASE, january2027);
+        nflverse.expect(requestTo(BASE + "/weekly_rosters/roster_weekly_2027.csv")).andRespond(withResourceNotFound());
+        nflverse.expect(requestTo(BASE + "/weekly_rosters/roster_weekly_2026.csv"))
+            .andRespond(withSuccess("team,status,gsis_id,week\nKC,ACT,00-0033873,19\n", CSV));
+
+        assertEquals(List.of(new WeeklyRosterEntry("00-0033873", "KC", 19, "ACT")), januaryClient.latestWeeklyRosters());
     }
 
     @Test
@@ -181,7 +213,7 @@ class NflverseClientTest {
 
         // Assert
         nflverse.verify();
-        assertEquals(List.of(new SnapCount("MahoPa00", "Patrick Mahomes", 2026, 19, 71)), snapCounts);
+        assertEquals(List.of(new SnapCount("MahoPa00", "Patrick Mahomes", "KC", 2026, 19, 71)), snapCounts);
     }
 
     @Test

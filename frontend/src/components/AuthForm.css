@@ -1,19 +1,6 @@
-.auth-page {
-  max-width: 360px;
-  margin: 2rem auto;
-  padding: 0 1rem;
-  text-align: left;
-}
-
-.auth-page h1 {
-  margin-bottom: 1rem;
-  font-size: 28px;
-  color: var(--text-h);
-}
-
-.auth-notice {
-  padding: 8px 12px;
-  border-radius: 6px;
+.auth-page .auth-notice {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
   color: var(--text-h);
   background: var(--accent-bg);
 }
@@ -24,58 +11,60 @@
   gap: 6px;
 
   label {
-    font-size: 14px;
+    font-size: var(--font-sm);
     font-weight: 600;
     color: var(--text-h);
   }
 
   input {
     font: inherit;
-    padding: 8px 10px;
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius-md);
     color: var(--text-h);
     background: var(--bg);
+
+    &:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-bg);
+    }
+
+    &[aria-invalid="true"] {
+      border-color: var(--danger);
+    }
   }
 
   input + label {
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
 
-  button {
-    margin-top: 12px;
-    padding: 8px 12px;
-    font: inherit;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    color: var(--bg);
-    background: var(--accent);
-    cursor: pointer;
+  .btn {
+    margin-top: var(--space-3);
   }
+}
 
-  button:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
+.auth-field-error {
+  font-size: var(--font-sm);
+  color: var(--danger);
 }
 
 .auth-form-error {
-  margin: 8px 0 0;
-  padding: 8px 12px;
-  border-radius: 6px;
-  color: #b91c1c;
-  background: #b91c1c1f;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .auth-switch {
-  margin-top: 1rem;
-  font-size: 14px;
+  font-size: var(--font-sm);
 
   button {
     padding: 0;
     font: inherit;
     border: none;
-    color: var(--accent);
+    color: var(--accent-strong);
     background: none;
     text-decoration: underline;
     cursor: pointer;
@@ -83,9 +72,9 @@
 }
 
 .auth-divider {
-  margin: 1rem 0 0.5rem;
+  margin: var(--space-4) 0 var(--space-2);
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-sm);
   color: var(--text);
 }
 
@@ -94,12 +83,21 @@
   width: 100%;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   font: inherit;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   color: var(--text-h);
   background: var(--bg);
   cursor: pointer;
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }

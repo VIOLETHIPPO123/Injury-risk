@@ -3,7 +3,8 @@ import { Slot, createFormation } from "./formation";
 
 // Made-up positions on purpose: createFormation must work for any definition,
 // not just football ones.
-const player = (id, position) => ({ id, position });
+// depthRank 1: a starter, the only players createFormation lays out.
+const player = (id, position, depthRank = 1) => ({ id, position, depthRank });
 const A1 = player(1, "A");
 const A2 = player(2, "A");
 const A3 = player(3, "A");
@@ -91,4 +92,26 @@ test("createFormation groups players in their original order within a position",
   });
 
   expect(rows[0].players).toEqual([A3, A1, A2]);
+});
+
+test("createFormation lays out only starters: no backups and no players without a rank", () => {
+  const backup = player(6, "A", 2);
+  const unranked = player(7, "A", null);
+  const noRankAtAll = { id: 8, position: "A" };
+
+  const rows = createFormation([backup, A1, unranked, noRankAtAll, A2], {
+    rows: [{ name: "only", slots: [Slot.from("A")] }],
+  });
+
+  expect(rows[0].players).toEqual([A1, A2]);
+});
+
+test("Slot.pick in a formation picks among starters, so a backup listed first isn't chosen", () => {
+  const backup = player(6, "A", 2);
+
+  const rows = createFormation([backup, A1], {
+    rows: [{ name: "only", slots: [Slot.pick("A")] }],
+  });
+
+  expect(rows[0].players).toEqual([A1]);
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { refreshPlayerData } from "./adminService";
+import { deleteInactiveRoster, getInactiveRosters, refreshPlayerData } from "./adminService";
 import { SignedOutError } from "./apiFetch";
 
 function respondWith(status, body) {
@@ -55,5 +55,33 @@ describe("refreshPlayerData", () => {
 
     await expect(refreshPlayerData()).rejects.toBeInstanceOf(SignedOutError);
     expect(localStorage.getItem("sidelined.session")).toBeNull();
+  });
+});
+
+describe("inactive rosters", () => {
+  test("getInactiveRosters GETs the list for a threshold, with the token", async () => {
+    respondWith(200, []);
+
+    await getInactiveRosters(90);
+
+    expect(fetch).toHaveBeenCalledWith("http://localhost:8080/admin/rosters/inactive?days=90", {
+      headers: { Authorization: "Bearer abc123" },
+    });
+  });
+
+  test("deleteInactiveRoster DELETEs one user's roster and returns what it removed", async () => {
+    respondWith(200, { profileId: "u-1", entriesDeleted: 3 });
+
+    expect(await deleteInactiveRoster("u-1", 60)).toEqual({ profileId: "u-1", entriesDeleted: 3 });
+    expect(fetch).toHaveBeenCalledWith("http://localhost:8080/admin/rosters/u-1?days=60", {
+      method: "DELETE",
+      headers: { Authorization: "Bearer abc123" },
+    });
+  });
+
+  test("a refusal rejects with the backend's reason", async () => {
+    respondWith(409, { error: "User u-1 has been active in the last 60 days" });
+
+    await expect(deleteInactiveRoster("u-1", 60)).rejects.toThrow("has been active in the last 60 days");
   });
 });

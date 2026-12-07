@@ -1,10 +1,10 @@
-.about-page {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  text-align: left;
+.about-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  line-height: 1.6;
 }
 
 .acwr-link {
-  margin-top: 2em;
+  margin-top: var(--space-2);
 }

@@ -68,6 +68,7 @@ class BackendApplicationTests {
 		String json = JsonMapper.builder().build().writeValueAsString(found);
 		assertFalse(json.contains("gsis"), json);
 		assertEquals("{\"id\":" + found.getId() + ",\"name\":\"Lamar Jackson\",\"team\":\"BAL\",\"position\":\"QB\","
-			+ "\"snapsLastGame\":63,\"snapsLast4Games\":261}", json);
+			+ "\"snapsLastGame\":63,\"snapsLast4Games\":261,\"depthRank\":null,"
+			+ "\"availability\":\"AVAILABLE\",\"injury\":null}", json);
 	}
 }

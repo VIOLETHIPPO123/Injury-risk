@@ -13,4 +13,10 @@ public interface JpaPlayerRepository extends JpaRepository<Player, Long>, Player
 
     // Every player at a position, by its name ("DEF"): the column is plain text (see Player).
     List<Player> findByPosition(String position);
+
+    // Whether any player has a depth chart rank: none do until the player sync first sets them.
+    boolean existsByDepthRankIsNotNull();
+
+    // Whether the availability job has run: until then no player has an availability.
+    boolean existsByAvailabilityIsNotNull();
 }

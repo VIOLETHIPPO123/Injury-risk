@@ -18,4 +18,7 @@ public interface InjuryReportRepository extends JpaRepository<InjuryReport, Long
 
     // A report from the latest week anyone was reported: the current week's report.
     Optional<InjuryReport> findFirstByOrderBySeasonDescWeekDesc();
+
+    // Every report from one season.
+    List<InjuryReport> findBySeason(int season);
 }

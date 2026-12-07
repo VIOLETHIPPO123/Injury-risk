@@ -1,14 +1,19 @@
 .search-bar {
+  box-sizing: border-box;
   width: 100%;
-  padding: 0.75rem 1rem;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  font-size: var(--font-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-h);
+  background: var(--bg);
   outline: none;
-}
 
-.search-bar:focus {
-  border-color: #666;
+  &:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
 }
 
 .search-combobox {
@@ -17,24 +22,26 @@
 
 .search-suggestions {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + var(--space-1));
   left: 0;
   right: 0;
   z-index: 10;
   margin: 0;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   list-style: none;
+  text-align: left;
   background: var(--bg);
-  border: 1px solid #ccc;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow);
 }
 
 .search-suggestions li {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 1rem;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  color: var(--text-h);
   cursor: pointer;
 }
 
@@ -44,6 +51,6 @@
 
 .search-suggestion-meta {
   font-family: var(--mono);
-  font-size: 0.8rem;
-  color: #666;
+  font-size: var(--font-xs);
+  color: var(--text);
 }

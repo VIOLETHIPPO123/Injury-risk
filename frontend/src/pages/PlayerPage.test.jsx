@@ -9,6 +9,7 @@ import { getWorkload } from "../services/workloadService";
 // unless they say otherwise.
 vi.mock("../services/injuryService", () => ({
   getInjuries: vi.fn(() => Promise.resolve([])),
+  getLatestInjuryReport: vi.fn(() => Promise.resolve({ season: 2026, week: 13 })),
 }));
 vi.mock("../services/workloadService", () => ({
   getWorkload: vi.fn(() => Promise.resolve([])),
@@ -374,5 +375,27 @@ describe("PlayerPage ACWR trend", () => {
     render(<PlayerPage player={QB} onBack={vi.fn()} />);
 
     expect(await screen.findByText("No trend data yet.")).toBeInTheDocument();
+  });
+});
+
+describe("PlayerPage availability (DEV-114, DEV-115)", () => {
+  it("shows an injured player's tag and no ACWR", () => {
+    render(<PlayerPage player={{ ...LG, availability: "IR", injury: "Knee" }} onBack={() => {}} />);
+
+    expect(screen.getByText("IR")).toBeInTheDocument();
+    expect(screen.queryByText(/0\.61/)).not.toBeInTheDocument();
+    expect(screen.getByText("Not expected to play: no ACWR")).toBeInTheDocument();
+  });
+
+  it("gives a questionable player a Q badge beside his ACWR", () => {
+    render(<PlayerPage player={{ ...LG, availability: "QUESTIONABLE", injury: "Knee" }} onBack={() => {}} />);
+
+    expect(screen.getByLabelText("Questionable: Knee")).toBeInTheDocument();
+  });
+
+  it("says which week's injury report its data comes from", async () => {
+    render(<PlayerPage player={LG} onBack={() => {}} />);
+
+    expect(await screen.findByText("Injury data as of the week 13 report (2026 season).")).toBeInTheDocument();
   });
 });

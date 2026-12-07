@@ -1,0 +1,57 @@
+.card {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+}
+
+.card-padded {
+  padding: var(--space-4) var(--space-5);
+}
+
+/* Toned cards: a soft tint and a colored edge. */
+.card-low,
+.card-medium,
+.card-high,
+.card-unknown,
+.card-injured,
+.card-accent,
+.card-caution {
+  border-left-width: 4px;
+}
+
+.card-low {
+  border-left-color: var(--risk-low);
+  background: var(--risk-low-bg);
+}
+
+.card-medium {
+  border-left-color: var(--risk-medium);
+  background: var(--risk-medium-bg);
+}
+
+.card-high {
+  border-left-color: var(--risk-high);
+  background: var(--risk-high-bg);
+}
+
+.card-unknown {
+  border-left-color: var(--risk-unknown);
+  background: var(--surface-sunken);
+}
+
+.card-injured {
+  border-left-color: var(--injured-bg);
+  background: var(--injured-bg-soft);
+}
+
+.card-accent {
+  border-left-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.card-caution {
+  border-left-color: var(--caution-bg);
+}

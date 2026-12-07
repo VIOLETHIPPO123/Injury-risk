@@ -78,6 +78,29 @@ public class NflverseClient {
         return currentSeason("snap counts", this::snapCounts);
     }
 
+    // Every player's team and roster status, week by week, in one season (regular season and
+    // playoffs). Empty if nflverse has no file for that season. A row whose week isn't a number
+    // is left out.
+    public Optional<List<WeeklyRosterEntry>> weeklyRosters(int season) {
+        return download("/weekly_rosters/roster_weekly_" + season + ".csv", csv -> {
+            List<WeeklyRosterEntry> entries = new ArrayList<>();
+            for (CsvReader.Row row = csv.next(); row != null; row = csv.next()) {
+                Integer week = number(row.get("week"));
+                if (week != null) {
+                    entries.add(new WeeklyRosterEntry(row.get("gsis_id").trim(), row.get("team"), week,
+                        row.get("status")));
+                }
+            }
+            return entries;
+        });
+    }
+
+    // The newest season that has weekly rosters: this year's, or last year's until this year's
+    // file exists.
+    public List<WeeklyRosterEntry> latestWeeklyRosters() {
+        return currentSeason("weekly rosters", this::weeklyRosters);
+    }
+
     // nflverse keeps one file per season, named for the year the season started, and next
     // season's doesn't exist until that season is near (March for depth charts, September for
     // snap counts). So a missing file for this year means last year's is still the current one.
@@ -95,7 +118,7 @@ public class NflverseClient {
             for (CsvReader.Row row = csv.next(); row != null; row = csv.next()) {
                 int snaps = count(row.get("offense_snaps")) + count(row.get("defense_snaps"))
                     + count(row.get("st_snaps"));
-                snapCounts.add(new SnapCount(row.get("pfr_player_id"), row.get("player"),
+                snapCounts.add(new SnapCount(row.get("pfr_player_id"), row.get("player"), row.get("team"),
                     count(row.get("season")), count(row.get("week")), snaps));
             }
             return snapCounts;
@@ -124,7 +147,7 @@ public class NflverseClient {
                     break;
                 }
                 entries.add(new DepthChartEntry(row.get("gsis_id"), row.get("team"),
-                    row.get("pos_abb"), rank(row.get("pos_rank"))));
+                    row.get("pos_abb"), row.get("pos_slot"), rank(row.get("pos_rank"))));
             }
             return entries;
         });

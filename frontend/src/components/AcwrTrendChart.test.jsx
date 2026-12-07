@@ -43,6 +43,31 @@ describe("AcwrTrendChart", () => {
     expect(within(container.querySelector(".acwr-trend-axis")).getByText("Bye")).toBeInTheDocument();
   });
 
+  it("labels a missed game Out and a real bye Bye, on the axis and in the table", () => {
+    // Watson-style: four games, out in week 9 (0 snaps), back in week 10, a bye in week 11.
+    const season = [
+      { week: 5, snaps: 60, type: "PLAYED" },
+      { week: 6, snaps: 60, type: "PLAYED" },
+      { week: 7, snaps: 60, type: "PLAYED" },
+      { week: 8, snaps: 60, type: "PLAYED" },
+      { week: 9, snaps: 0, type: "MISSED" },
+      { week: 10, snaps: 66, type: "PLAYED" },
+      { week: 11, snaps: null, type: "BYE" },
+      { week: 12, snaps: 64, type: "PLAYED" },
+    ];
+    const { container } = render(<AcwrTrendChart games={season} />);
+
+    const axis = within(container.querySelector(".acwr-trend-axis"));
+    expect(axis.getAllByText("Out")).toHaveLength(1);
+    expect(axis.getAllByText("Bye")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Week 9: Out, 0 snaps, ACWR 0.00" })).toBeInTheDocument();
+
+    const rows = within(screen.getByRole("table", { name: "ACWR by week" })).getAllByRole("row").slice(1);
+    const cells = (week) => rows.find((r) => r.firstChild.textContent === String(week)).textContent;
+    expect(cells(9)).toBe("9Out (0)0.00Ramping up");
+    expect(cells(11)).toBe("11Bye—Bye week");
+  });
+
   it("draws the four risk bands behind the line", () => {
     const { container } = render(<AcwrTrendChart games={SEASON} />);
 

@@ -1,5 +1,6 @@
 package com.sidelined.backend.config;
 
+import com.sidelined.backend.service.AvailabilitySyncJob;
 import com.sidelined.backend.service.InjuryReportSyncJob;
 import com.sidelined.backend.service.PlayerSyncJob;
 import com.sidelined.backend.service.WorkloadSyncJob;
@@ -21,7 +22,8 @@ class SchedulingConfigTest {
         .withUserConfiguration(SchedulingConfig.class)
         .withBean(WeeklyNflverseSync.class, () ->
             new WeeklyNflverseSync(mock(PlayerSyncJob.class), mock(WorkloadSyncJob.class)))
-        .withBean(InjuryReportSyncJob.class, () -> new InjuryReportSyncJob(null, null, null));
+        .withBean(DailyInjurySync.class, () ->
+            new DailyInjurySync(mock(InjuryReportSyncJob.class), mock(AvailabilitySyncJob.class)));
 
     static long scheduledJobs(ApplicationContext context) {
         return context.getBeansOfType(ScheduledTaskHolder.class).values().stream()

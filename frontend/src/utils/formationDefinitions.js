@@ -1,7 +1,8 @@
 import { Slot } from "./formation";
 
 // One definition per unit. Adding a unit means adding a definition here, not new layout code.
-// Rows are listed top to bottom; slots left to right. Missing players are skipped.
+// Rows are listed top to bottom; slots left to right. Only starters are placed (see formation.js),
+// and a missing one is skipped.
 
 const OFFENSE = {
   rows: [
@@ -32,12 +33,11 @@ const OFFENSE = {
 
 const DEFENSE = {
   rows: [
-    // Secondary: CB1, any nickel corners, FS, SS, CB2
+    // Secondary: CB, FS, SS, CB. The base defense, so no nickel back.
     {
       name: "top-row",
       slots: [
         Slot.pick("CB", 0),
-        Slot.from("CB", 2),
         Slot.pick("FS"),
         Slot.pick("SS"),
         Slot.pick("CB", 1),

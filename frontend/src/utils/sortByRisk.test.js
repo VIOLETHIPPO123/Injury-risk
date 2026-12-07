@@ -127,3 +127,31 @@ describe("teamDefense", () => {
     expect(names(sortByRisk(units))).toEqual(["ARI D/ST", "ATL D/ST", "BAL D/ST"]);
   });
 });
+
+describe("sortByRisk with injured players (DEV-115)", () => {
+  const injured = (name, availability) => player(name, 80, 200, { availability, injury: "Knee" });
+  const IR = injured("A on IR", "IR");
+  const OUT = injured("B Out", "OUT");
+  const DOUBTFUL = injured("C Doubtful", "DOUBTFUL");
+  const QUESTIONABLE = player("Questionable", 80, 200, { availability: "QUESTIONABLE" }); // 1.60, Spiking
+
+  it("puts IR, Out and Doubtful players in their own group at the bottom, A to Z, in both directions", () => {
+    const entries = [OUT, NORMAL, IR, NO_DATA, DOUBTFUL, SPIKING];
+
+    expect(names(sortByRisk(entries, "desc"))).toEqual(["Spiking", "Normal", "No Data", "A on IR", "B Out", "C Doubtful"]);
+    expect(names(sortByRisk(entries, "asc"))).toEqual(["Normal", "Spiking", "No Data", "A on IR", "B Out", "C Doubtful"]);
+  });
+
+  it("ranks a questionable player by his ACWR, like an available one", () => {
+    expect(names(sortByRisk([NORMAL, QUESTIONABLE], "desc"))).toEqual(["Questionable", "Normal"]);
+  });
+
+  it("leaves injured players out of a D/ST's average", () => {
+    const players = [
+      { ...player("Healthy", 50), team: "ARI", position: "LB" }, // 1.00
+      { ...injured("Hurt", "OUT"), team: "ARI", position: "LB" }, // 1.60, but out
+    ];
+
+    expect(teamDefense(players, "ARI").acwr).toBeCloseTo(1);
+  });
+});

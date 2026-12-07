@@ -211,6 +211,26 @@ class InjuryHistoryTest {
         assertEquals(List.of(RECOVERED), injuries.stream().map(Injury::status).toList());
     }
 
+    // ---------- Injured reserve ----------
+
+    @Test
+    void playerOnInjuredReserve_keepsHisLatestInjuryActive_afterDroppingOffTheReport() {
+        // Out with a hamstring in week 8, then onto IR: no longer on the weekly report.
+        List<InjuryReport> rows = List.of(row(2026, 2, "Knee", "Out"), row(2026, 8, "Hamstring", "Out"));
+
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, true);
+
+        assertEquals(List.of(RECOVERED, ACTIVE), injuries.stream().map(Injury::status).toList());
+        assertEquals("Hamstring", injuries.get(1).bodyPart());
+    }
+
+    @Test
+    void sameRows_offInjuredReserve_areRecovered() {
+        List<InjuryReport> rows = List.of(row(2026, 8, "Hamstring", "Out"));
+
+        assertEquals(RECOVERED, InjuryHistory.of(PLAYER_ID, rows, CURRENT, false).get(0).status());
+    }
+
     @Test
     void noReportsAtAll_everythingIsRecovered() {
         List<InjuryReport> rows = new ArrayList<>(List.of(row(2026, 10, "Knee", "Out")));

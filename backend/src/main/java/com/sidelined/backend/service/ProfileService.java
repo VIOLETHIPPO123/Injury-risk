@@ -4,16 +4,34 @@ import com.sidelined.backend.exception.NotAdminException;
 import com.sidelined.backend.model.Profile;
 import com.sidelined.backend.model.Role;
 import com.sidelined.backend.repository.ProfileRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import java.time.Clock;
 
 @Service
 public class ProfileService {
 
     private final ProfileRepository profileRepository;
+    private final Clock clock;
+
+    @Autowired
+    public ProfileService(ProfileRepository profileRepository, Clock clock) {
+        this.profileRepository = profileRepository;
+        this.clock = clock;
+    }
 
     public ProfileService(ProfileRepository profileRepository) {
-        this.profileRepository = profileRepository;
+        this(profileRepository, Clock.systemUTC());
+    }
+
+    // A signed-in request (ActivityTracker): moves the user's last-active time on, at most once a
+    // day. A user with no profile yet gets one first, as /me would.
+    public void recordActivity(String userId) {
+        Profile profile = getOrCreate(userId);
+        if (profile.recordActivity(clock.instant())) {
+            profileRepository.save(profile);
+        }
     }
 
     // The user's profile, created as USER on their first request.

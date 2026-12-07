@@ -1,0 +1,76 @@
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.page-narrow {
+  max-width: var(--content-narrow);
+}
+
+.page-medium {
+  max-width: var(--content-medium);
+}
+
+.page-wide {
+  max-width: var(--content-wide);
+}
+
+/* The whole app's width, e.g. a team's formation of six cards a row. */
+.page-full {
+  max-width: none;
+}
+
+.page-header {
+  margin: var(--space-4) 0 var(--space-6);
+}
+
+.page-header .roster-link {
+  margin-bottom: var(--space-3);
+}
+
+.page-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* A sub-page's title: smaller than the site's own in the header above it. */
+.page .page-title {
+  margin: 0;
+  font-size: var(--font-3xl);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+
+  @media (max-width: 640px) {
+    font-size: var(--font-2xl);
+  }
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.page-subtitle {
+  margin-top: var(--space-2);
+  color: var(--text);
+}
+
+.page-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* A section heading inside a page. */
+.page .page-content h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-md);
+  font-weight: 600;
+}

@@ -30,28 +30,44 @@ export function acwrDistance(acwr) {
   return acwr === null ? null : Math.abs(acwr - 1);
 }
 
-// One ACWR per week from a player's games ([{ week, snaps }] in week order, as
-// GET /players/{id}/workload sends them; a bye week has no entry). Returns every week from
-// 1 to the latest game. Each game is scored the way calculateAcwr scores the player page:
-// that game's snaps against the average of the last four games, including it. It counts
-// games, not weeks, so a bye is skipped instead of counting as 0: the bye comes back as
-// { week, snaps: null, acwr: null }, a gap. Games before the player has four have a null
-// acwr too.
+export const WEEK_TYPES = { PLAYED: "PLAYED", MISSED: "MISSED", BYE: "BYE" };
+
+// What a week was, from GET /players/{id}/workload's type, or from its snaps if it has none:
+// no snaps is a bye, 0 snaps a game the player missed.
+function typeOf({ type, snaps }) {
+  if (type) return type;
+  if (snaps === null || snaps === undefined) return WEEK_TYPES.BYE;
+  return snaps === 0 ? WEEK_TYPES.MISSED : WEEK_TYPES.PLAYED;
+}
+
+// One ACWR per week from a player's season ([{ week, snaps, type }] in week order, as
+// GET /players/{id}/workload sends it: PLAYED, MISSED with 0 snaps, or BYE with none). Returns
+// every week from the first listed to the last, a week that isn't listed being a bye. Each
+// game is scored the way calculateAcwr scores the player page: that game's snaps against the
+// average of the last four games, including it. A missed game counts as a game with 0 snaps,
+// so the first game back shows the spike. A bye isn't a game: it comes back as
+// { week, snaps: null, type: "BYE", acwr: null }, a gap. Games before the player has four have
+// a null acwr too.
 export function weeklyAcwr(games) {
-  const snapsByWeek = new Map(games.map(({ week, snaps }) => [week, snaps]));
-  const lastWeek = Math.max(0, ...snapsByWeek.keys());
+  const byWeek = new Map(games.map((game) => [game.week, game]));
+  const listed = [...byWeek.keys()];
+  if (listed.length === 0) return [];
+  const firstWeek = Math.min(...listed);
+  const lastWeek = Math.max(...listed);
   const played = [];
   const weeks = [];
 
-  for (let week = 1; week <= lastWeek; week++) {
-    if (!snapsByWeek.has(week)) {
-      weeks.push({ week, snaps: null, acwr: null });
+  for (let week = firstWeek; week <= lastWeek; week++) {
+    const game = byWeek.get(week);
+    const type = game ? typeOf(game) : WEEK_TYPES.BYE;
+    if (type === WEEK_TYPES.BYE) {
+      weeks.push({ week, snaps: null, type, acwr: null });
       continue;
     }
-    const snaps = snapsByWeek.get(week);
+    const snaps = type === WEEK_TYPES.MISSED ? 0 : game.snaps;
     played.push(snaps);
     const lastFour = played.length >= 4 ? played.slice(-4).reduce((sum, s) => sum + s, 0) : null;
-    weeks.push({ week, snaps, acwr: lastFour === null ? null : calculateAcwr(snaps, lastFour) });
+    weeks.push({ week, snaps, type, acwr: lastFour === null ? null : calculateAcwr(snaps, lastFour) });
   }
   return weeks;
 }

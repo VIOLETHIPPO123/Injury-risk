@@ -110,6 +110,42 @@ class PlayerSyncPersistenceTest {
     }
 
     @Test
+    void depthRanks_areStored_unchangedByASecondRun_andClearedForAPlayerWhoLeavesTheChart() {
+        // Arrange: Cook starts, with a backup behind him.
+        nflverseHas(
+            List.of(new NflversePlayer(ALLEN, "", "Josh Allen", "QB"), new NflversePlayer(COOK, "", "James Cook", "RB"),
+                new NflversePlayer(NEWCOMER, "", "New Comer", "RB")),
+            List.of(new DepthChartEntry(ALLEN, "BUF", "QB", 1), new DepthChartEntry(COOK, "BUF", "RB", 1),
+                new DepthChartEntry(NEWCOMER, "BUF", "RB", 2)));
+
+        // Act: the same chart twice
+        job.sync();
+        flushAndClear();
+        PlayerSyncJob.Result second = job.sync();
+        flushAndClear();
+
+        // Assert
+        assertEquals(new PlayerSyncJob.Result(0, 0, 0, 0), second);
+        assertEquals(1, playerRepository.findByGsisId(COOK).orElseThrow().getDepthRank());
+        assertEquals(2, playerRepository.findByGsisId(NEWCOMER).orElseThrow().getDepthRank());
+
+        // Act: Cook is cut, and the backup moves up.
+        nflverseHas(
+            List.of(new NflversePlayer(ALLEN, "", "Josh Allen", "QB"), new NflversePlayer(COOK, "", "James Cook", "RB"),
+                new NflversePlayer(NEWCOMER, "", "New Comer", "RB")),
+            List.of(new DepthChartEntry(ALLEN, "BUF", "QB", 1), new DepthChartEntry(NEWCOMER, "BUF", "RB", 1)));
+        PlayerSyncJob.Result afterTheCut = job.sync();
+        flushAndClear();
+
+        // Assert: Cook keeps his row and team, but not his rank.
+        Player cook = playerRepository.findByGsisId(COOK).orElseThrow();
+        assertNull(cook.getDepthRank());
+        assertEquals(NflTeam.BUF, cook.getTeam());
+        assertEquals(1, playerRepository.findByGsisId(NEWCOMER).orElseThrow().getDepthRank());
+        assertEquals(new PlayerSyncJob.Result(0, 2, 0, 0), afterTheCut);
+    }
+
+    @Test
     void thereAreExactly32DefRows_oneForEachTeam_howeverOftenItRuns() {
         // Arrange
         nflverseHasAllenAndCook();
@@ -128,7 +164,7 @@ class PlayerSyncPersistenceTest {
     }
 
     @Test
-    void syncedPlayersAndDefenses_haveTheSameJsonShapeAsBefore() {
+    void syncedPlayersAndDefenses_haveTheSameJsonShapeAsBefore_plusTheirDepthRank() {
         // Arrange
         nflverseHasAllenAndCook();
         job.sync();
@@ -142,8 +178,11 @@ class PlayerSyncPersistenceTest {
 
         // Assert
         assertEquals("{\"id\":" + allen.getId() + ",\"name\":\"Josh Allen\",\"team\":\"BUF\",\"position\":\"QB\","
-            + "\"snapsLastGame\":0,\"snapsLast4Games\":0}", json.writeValueAsString(allen));
+            + "\"snapsLastGame\":0,\"snapsLast4Games\":0,\"depthRank\":1,"
+            + "\"availability\":\"AVAILABLE\",\"injury\":null}", json.writeValueAsString(allen));
         assertEquals("{\"id\":" + billsDefense.getId() + ",\"name\":\"Buffalo Bills D/ST\",\"team\":\"BUF\","
-            + "\"position\":\"DEF\",\"snapsLastGame\":0,\"snapsLast4Games\":0}", json.writeValueAsString(billsDefense));
+            + "\"position\":\"DEF\",\"snapsLastGame\":0,\"snapsLast4Games\":0,\"depthRank\":null,"
+            + "\"availability\":\"AVAILABLE\",\"injury\":null}",
+            json.writeValueAsString(billsDefense));
     }
 }

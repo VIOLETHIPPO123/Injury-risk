@@ -5,7 +5,9 @@ import com.sidelined.backend.model.NflTeam;
 import com.sidelined.backend.model.Player;
 import com.sidelined.backend.model.Position;
 import com.sidelined.backend.model.Workload;
+import com.sidelined.backend.model.WeekType;
 import com.sidelined.backend.model.WorkloadEntry;
+import com.sidelined.backend.model.WorkloadWeek;
 import com.sidelined.backend.repository.PlayerRepository;
 import com.sidelined.backend.repository.WorkloadRepository;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,7 @@ class WorkloadServiceTest {
         new WorkloadService(workloadRepository, playerRepository);
 
     @Test
-    void getWorkload_knownPlayer_returnsTheRepositoryHistory() {
+    void getWorkload_knownPlayer_returnsTheRepositoryHistoryWeekByWeek() {
         // Arrange
         Player player = new Player(1L, "Jacoby Brissett", NflTeam.ARI, Position.QB, new Workload(0, 0));
         List<WorkloadEntry> history = List.of(
@@ -31,10 +33,13 @@ class WorkloadServiceTest {
         when(workloadRepository.findByPlayerId(1L)).thenReturn(history);
 
         // Act
-        List<WorkloadEntry> result = workloadService.getWorkload(1L);
+        List<WorkloadWeek> result = workloadService.getWorkload(1L);
 
-        // Assert
-        assertEquals(history, result);
+        // Assert: week 2, between his games, was a bye.
+        assertEquals(List.of(
+            new WorkloadWeek(1L, 1, 50, WeekType.PLAYED),
+            new WorkloadWeek(1L, 2, null, WeekType.BYE),
+            new WorkloadWeek(1L, 3, 55, WeekType.PLAYED)), result);
     }
 
     @Test

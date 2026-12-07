@@ -74,3 +74,36 @@ test("no roster button or badge is shown without roster controls", () => {
   expect(screen.queryByText("Add to roster")).not.toBeInTheDocument();
   expect(screen.queryByText("On my roster")).not.toBeInTheDocument();
 });
+
+// ---------- Availability (DEV-115) ----------
+
+const card = () => screen.getByRole("button", { name: /Jacoby Brissett/ });
+
+test.each([
+  ["IR", "Knee", "IR"],
+  ["OUT", "Hamstring", "OUT: Hamstring"],
+  ["DOUBTFUL", "Ankle", "DOUBTFUL: Ankle"],
+])("a %s player shows the injured tag and no ACWR", (availability, injury, tag) => {
+  render(<PlayerCard {...PLAYER} availability={availability} injury={injury} />);
+
+  expect(screen.getByText(tag)).toBeInTheDocument();
+  expect(screen.queryByText("1.08")).not.toBeInTheDocument();
+  expect(screen.queryByText("Normal workload")).not.toBeInTheDocument();
+  expect(card()).toHaveClass("injured");
+});
+
+test("a questionable player keeps his ACWR, with a Q badge", () => {
+  render(<PlayerCard {...PLAYER} availability="QUESTIONABLE" injury="Knee" />);
+
+  expect(screen.getByText(/1\.08/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Questionable: Knee")).toHaveTextContent("Q");
+  expect(card()).not.toHaveClass("injured");
+});
+
+test.each([["AVAILABLE"], [undefined]])("an available player (%s) shows his ACWR and no tag or badge", (availability) => {
+  render(<PlayerCard {...PLAYER} availability={availability} />);
+
+  expect(screen.getByText("1.08")).toBeInTheDocument();
+  expect(screen.queryByText("Q")).not.toBeInTheDocument();
+  expect(document.querySelector(".injury-tag")).toBeNull();
+});

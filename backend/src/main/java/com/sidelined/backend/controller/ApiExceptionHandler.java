@@ -1,6 +1,8 @@
 package com.sidelined.backend.controller;
 
 import com.sidelined.backend.exception.AuthServiceUnavailableException;
+import com.sidelined.backend.exception.InvalidThresholdException;
+import com.sidelined.backend.exception.ProfileNotFoundException;
 import com.sidelined.backend.exception.NflverseUnavailableException;
 import com.sidelined.backend.exception.NotAdminException;
 import com.sidelined.backend.exception.NotFantasyEligibleException;
@@ -19,13 +21,15 @@ import java.util.Map;
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-    @ExceptionHandler({PlayerNotFoundException.class, RosterEntryNotFoundException.class})
+    @ExceptionHandler({PlayerNotFoundException.class, RosterEntryNotFoundException.class,
+        ProfileNotFoundException.class})
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Map<String, String> handleNotFound(RuntimeException ex) {
         return Map.of("error", ex.getMessage());
     }
 
-    @ExceptionHandler({UnknownRosterFormatException.class, NotFantasyEligibleException.class})
+    @ExceptionHandler({UnknownRosterFormatException.class, NotFantasyEligibleException.class,
+        InvalidThresholdException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, String> handleBadRequest(RuntimeException ex) {
         return Map.of("error", ex.getMessage());

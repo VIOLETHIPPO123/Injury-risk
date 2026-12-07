@@ -13,4 +13,7 @@ public interface RosterEntryRepository extends ReadWriteRepository<RosterEntry, 
 
     // The entry, but only if it is on this user's roster: another user's entry is "not there".
     Optional<RosterEntry> findByIdAndProfileId(Long id, String profileId);
+
+    // Deletes one user's whole roster; returns how many entries it removed.
+    long deleteByProfileId(String profileId);
 }

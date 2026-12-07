@@ -1,31 +1,22 @@
-.injury-history {
-  margin-top: 32px;
-}
-
-.injury-history-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  h2 {
-    margin: 0;
-    font-size: 18px;
-    color: var(--text-h);
-  }
+.injury-history-header h2 {
+  margin: 0;
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: var(--text-h);
 }
 
 .injury-history-message,
 .injury-history-summary {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   color: var(--text);
 }
 
 .injury-history-warning {
-  margin-top: 12px;
-  padding: 8px 12px;
-  border-left: 4px solid var(--risk-caution, #b45309);
-  border-radius: 4px;
-  background: var(--accent-bg);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--risk-medium);
+  border-radius: var(--radius-sm);
+  background: var(--risk-medium-bg);
   color: var(--text-h);
 
   p {
@@ -34,20 +25,5 @@
 }
 
 .injury-history-table {
-  width: 100%;
-  margin-top: 12px;
-  border-collapse: collapse;
-  font-size: 14px;
-
-  th,
-  td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-  }
-
-  th {
-    font-weight: 600;
-    color: var(--text-h);
-  }
+  margin-top: var(--space-3);
 }

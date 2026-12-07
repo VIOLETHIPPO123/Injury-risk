@@ -11,10 +11,12 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.Objects;
 
 // The snap getters have no field of their own, so Jackson would list them last and swap their
 // order. Pinning the order keeps GET /players byte-for-byte what it was before Workload existed.
-@JsonPropertyOrder({"id", "name", "team", "position", "snapsLastGame", "snapsLast4Games"})
+@JsonPropertyOrder({"id", "name", "team", "position", "snapsLastGame", "snapsLast4Games", "depthRank",
+    "availability", "injury"})
 @Entity
 @Table(name = "players")
 public class Player {
@@ -43,6 +45,21 @@ public class Player {
 
     @Embedded
     private Workload workload;
+
+    // Where the player stands on their team's newest depth chart at their position: 1 is a
+    // starter, 2 the first backup. Empty for a player who isn't on it (a team defense, someone
+    // cut, or a nickel back, who isn't part of the base defense). Set by PlayerSyncJob.
+    @Column(name = "depth_rank")
+    private Integer depthRank;
+
+    // Whether he can play this week, and the injury behind it ("Hamstring"), both set by
+    // AvailabilitySyncJob. Stored as text like position. Empty until that job first runs, which
+    // reads as AVAILABLE.
+    @Column(length = 16)
+    private String availability;
+
+    @Column(name = "current_injury")
+    private String injury;
 
     // For JPA.
     protected Player() {
@@ -78,6 +95,28 @@ public class Player {
         return true;
     }
 
+    // Set by the player sync job after each run; null takes the player off the depth chart.
+    // Returns whether it changed.
+    public boolean updateDepthRank(Integer depthRank) {
+        if (Objects.equals(this.depthRank, depthRank)) {
+            return false;
+        }
+        this.depthRank = depthRank;
+        return true;
+    }
+
+    // Set by the availability job after each run. The injury is only kept for a player who
+    // isn't AVAILABLE. Returns whether anything changed.
+    public boolean updateAvailability(Availability availability, String injury) {
+        String keptInjury = availability == Availability.AVAILABLE ? null : injury;
+        if (availability.name().equals(this.availability) && Objects.equals(keptInjury, this.injury)) {
+            return false;
+        }
+        this.availability = availability.name();
+        this.injury = keptInjury;
+        return true;
+    }
+
     // Set by the workload sync job after each run. Returns whether anything changed.
     public boolean updateWorkload(Workload workload) {
         if (workload.equals(this.workload)) {
@@ -96,4 +135,9 @@ public class Player {
     // Read through to the workload so the JSON keeps its flat snapsLastGame/snapsLast4Games fields.
     public int getSnapsLastGame() { return workload.snapsLastGame(); }
     public int getSnapsLast4Games() { return workload.snapsLast4Games(); }
+    public Integer getDepthRank()   { return depthRank; }
+    public Availability getAvailability() {
+        return availability == null ? Availability.AVAILABLE : Availability.valueOf(availability);
+    }
+    public String getInjury()       { return injury; }
 }

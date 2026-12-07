@@ -1,7 +1,7 @@
 package com.sidelined.backend.service;
 
 import com.sidelined.backend.exception.PlayerNotFoundException;
-import com.sidelined.backend.model.WorkloadEntry;
+import com.sidelined.backend.model.WorkloadWeek;
 import com.sidelined.backend.repository.PlayerRepository;
 import com.sidelined.backend.repository.WorkloadRepository;
 import org.springframework.stereotype.Service;
@@ -18,11 +18,12 @@ public class WorkloadService {
         this.playerRepository = playerRepository;
     }
 
-    // An unknown player is a 404 (via ApiExceptionHandler).
-    public List<WorkloadEntry> getWorkload(Long playerId) {
+    // Every week of the player's season from his first game on, each PLAYED, MISSED or BYE (see
+    // WorkloadWeek). An unknown player is a 404 (via ApiExceptionHandler).
+    public List<WorkloadWeek> getWorkload(Long playerId) {
         if (!playerRepository.existsById(playerId)) {
             throw new PlayerNotFoundException(playerId);
         }
-        return workloadRepository.findByPlayerId(playerId);
+        return WorkloadWeek.of(playerId, workloadRepository.findByPlayerId(playerId));
     }
 }

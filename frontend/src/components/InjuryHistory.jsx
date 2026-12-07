@@ -1,11 +1,13 @@
 import { describeHistory, describeRepeat, repeatedInjuries } from "../utils/injuryPatterns";
+import { Card, Table } from "./ui";
 import "./InjuryHistory.css";
 
 // A player's past injuries, in the order given (the API sends them newest first), with a
 // summary line above that warns about any body part injured more than once.
 // `injuries` is null while loading; `error` is a message when the request failed. The injuries
 // come from the NFL's weekly injury reports, which give no type ("Strain"), so it shows as "—".
-function InjuryHistory({ injuries, error }) {
+// `children` go at the bottom, e.g. which week's report the data is from.
+function InjuryHistory({ injuries, error, children }) {
   const repeats = injuries ? repeatedInjuries(injuries) : [];
 
   let body;
@@ -27,7 +29,7 @@ function InjuryHistory({ injuries, error }) {
         ) : (
           <p className="injury-history-summary">{describeHistory(injuries)}</p>
         )}
-        <table className="injury-history-table">
+        <Table className="injury-history-table">
           <thead>
             <tr>
               <th scope="col">Season</th>
@@ -50,18 +52,19 @@ function InjuryHistory({ injuries, error }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </>
     );
   }
 
   return (
-    <section className="injury-history" aria-labelledby="injury-history-title">
+    <Card as="section" className="injury-history" aria-labelledby="injury-history-title">
       <div className="injury-history-header">
         <h2 id="injury-history-title">Injury history</h2>
       </div>
       {body}
-    </section>
+      {children}
+    </Card>
   );
 }
 

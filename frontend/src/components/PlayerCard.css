@@ -1,24 +1,18 @@
 .player-card {
-  --risk-safe: #15803d;
-  --risk-caution: #b45309;
-  --risk-high: #b91c1c;
-  --risk-muted: #6b7280;
-  --risk-bg-low: #15803d1f;
-  --risk-bg-medium: #b453091f;
-  --risk-bg-high: #b91c1c1f;
-
   width: 160px;
   height: 250px;
   box-sizing: border-box;
 
   padding: 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 
   display: flex;
   flex-direction: column;
 
   overflow: hidden;
+  border: 1px solid var(--border);
   background: var(--bg);
+  text-align: left;
   transition:
     box-shadow 0.3s,
     background 0.3s;
@@ -27,29 +21,25 @@
     box-shadow: var(--shadow);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   &.risk-low {
-    background: var(--risk-bg-low);
+    background: var(--risk-low-bg);
   }
   &.risk-medium {
-    background: var(--risk-bg-medium);
+    background: var(--risk-medium-bg);
   }
   &.risk-high {
-    background: var(--risk-bg-high);
+    background: var(--risk-high-bg);
+  }
+  &.injured {
+    background: var(--injured-bg-soft);
   }
 
   cursor: pointer;
-}
-
-@media (prefers-color-scheme: dark) {
-  .player-card {
-    --risk-safe: #4ade80;
-    --risk-caution: #fbbf24;
-    --risk-high: #f87171;
-    --risk-muted: #9ca3af;
-    --risk-bg-low: #4ade801f;
-    --risk-bg-medium: #fbbf241f;
-    --risk-bg-high: #f871711f;
-  }
 }
 
 .player-card-header {
@@ -61,7 +51,7 @@
 .player-card-header h2 {
   margin: 0;
   padding-right: 30px;
-  font-size: 16px;
+  font-size: var(--font-base);
   line-height: 1.15;
 }
 
@@ -73,28 +63,20 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
-.team,
-.position {
-  font-family: var(--mono);
-  font-size: 10px;
-  padding: 2px 5px;
-  border-radius: 3px;
-
-  color: var(--text-h);
-  background: var(--code-bg);
-
-  flex-shrink: 0;
+/* An injured player's tag sits at its own width where the ACWR would be. */
+.acwr .injury-tag {
+  align-self: flex-start;
 }
 
 .acwr {
-  margin-top: 10px;
+  margin-top: var(--space-2);
   height: 65px;
   box-sizing: border-box;
 
-  padding: 8px;
+  padding: var(--space-2);
 
   display: flex;
   flex-direction: column;
@@ -103,36 +85,36 @@
 }
 
 .acwr-value {
-  font-size: 30px;
+  font-size: var(--font-2xl);
   line-height: 1;
 }
 
 .acwr-label {
-  margin-top: 4px;
-  font-size: 11px;
+  margin-top: var(--space-1);
+  font-size: var(--font-xs);
   line-height: 1.1;
 }
 
 .risk-low {
-  color: var(--risk-safe);
+  color: var(--risk-low-text);
 }
 .risk-medium {
-  color: var(--risk-caution);
+  color: var(--risk-medium-text);
 }
 .risk-high {
-  color: var(--risk-high);
+  color: var(--risk-high-text);
 }
 .risk-unknown {
-  color: var(--risk-muted);
+  color: var(--risk-unknown-text);
 }
 
 .snaps {
   margin: auto 0 0;
-  padding-top: 8px;
+  padding-top: var(--space-2);
 
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .snaps > div {
@@ -140,46 +122,38 @@
 }
 
 .snaps dt {
-  font-size: 10px;
+  font-size: var(--font-2xs);
   line-height: 1.1;
 }
 
 .snaps dd {
   margin: 3px 0 0;
 
-  font-size: 18px;
+  font-size: var(--font-md);
   font-weight: 500;
 }
 
 .roster-badge {
-  margin-top: 8px;
-  padding: 4px 6px;
-  flex-shrink: 0;
+  margin-top: var(--space-2);
   align-self: center;
-
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
 }
 
 .roster-add {
-  margin-top: 8px;
-  padding: 4px 6px;
+  margin-top: var(--space-2);
+  padding: var(--space-1) 6px;
   flex-shrink: 0;
 
   font: inherit;
-  font-size: 12px;
-  color: var(--accent);
+  font-size: var(--font-xs);
+  color: var(--accent-strong);
   background: var(--accent-bg);
   border: 1px solid var(--accent-border);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
 
   &:disabled {
     color: var(--text);
-    background: var(--code-bg);
+    background: var(--surface-sunken);
     border-color: var(--border);
     cursor: default;
   }

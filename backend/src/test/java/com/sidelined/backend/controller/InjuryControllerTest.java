@@ -1,6 +1,12 @@
 package com.sidelined.backend.controller;
 
+import com.sidelined.backend.model.Workload;
+import com.sidelined.backend.model.Position;
+import com.sidelined.backend.model.Player;
+import com.sidelined.backend.model.NflTeam;
+import com.sidelined.backend.model.InjuryReport;
 import com.sidelined.backend.model.Injury;
+import com.sidelined.backend.repository.InjuryReportRepository;
 import com.sidelined.backend.repository.InjuryRepository;
 import com.sidelined.backend.repository.PlayerRepository;
 import com.sidelined.backend.service.InjuryService;
@@ -20,10 +26,27 @@ class InjuryControllerTest {
 
     private final InjuryRepository injuryRepository = mock(InjuryRepository.class);
     private final PlayerRepository playerRepository = mock(PlayerRepository.class);
+    private final InjuryReportRepository injuryReportRepository = mock(InjuryReportRepository.class);
     private final MockMvc mvc = MockMvcBuilders
-        .standaloneSetup(new InjuryController(new InjuryService(injuryRepository, playerRepository)))
+        .standaloneSetup(new InjuryController(new InjuryService(injuryRepository, playerRepository, injuryReportRepository)))
         .setControllerAdvice(new ApiExceptionHandler())
         .build();
+
+    @Test
+    void latestReport_isTheNewestStoredWeek() throws Exception {
+        InjuryReport report = new InjuryReport(new Player(1L, "P", NflTeam.KC, Position.QB, new Workload(0, 0)),
+            2026, 13, "Knee", null, "Out", null);
+        when(injuryReportRepository.findFirstByOrderBySeasonDescWeekDesc()).thenReturn(java.util.Optional.of(report));
+
+        mvc.perform(get("/injuries/latest-report"))
+            .andExpect(status().isOk())
+            .andExpect(content().json("{\"season\":2026,\"week\":13}", true));
+    }
+
+    @Test
+    void latestReport_beforeAnyIsStored_is204() throws Exception {
+        mvc.perform(get("/injuries/latest-report")).andExpect(status().isNoContent());
+    }
 
     InjuryControllerTest() {
         when(playerRepository.existsById(321L)).thenReturn(true);
