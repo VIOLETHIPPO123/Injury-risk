@@ -176,11 +176,17 @@ class InjuryHistoryTest {
     }
 
     @Test
-    void onTheCurrentReport_withAnyOtherStatus_isRecovering() {
+    void onTheCurrentReport_asQuestionable_isRecovering() {
         assertEquals(RECOVERING, history(row(2026, 9, "Ankle", "Out"), row(2026, 10, "Ankle", "Questionable"))
             .get(0).status());
-        // Only on the practice report, with no game status.
-        assertEquals(RECOVERING, history(row(2026, 10, "Ankle", null)).get(0).status());
+    }
+
+    @Test
+    void onlyOnTheCurrentPracticeReport_noGameStatus_isPlayingThrough() {
+        // Myles Garrett, weeks 12 and 13 of 2026: Limited in practice with a knee, no game
+        // status, and playing every snap he usually does.
+        assertEquals(PLAYING_THROUGH, history(row(2026, 9, "Knee", "Questionable"), row(2026, 10, "Knee", null))
+            .get(0).status());
     }
 
     @Test
@@ -215,10 +221,10 @@ class InjuryHistoryTest {
 
     @Test
     void playerOnInjuredReserve_keepsHisLatestInjuryActive_afterDroppingOffTheReport() {
-        // Out with a hamstring in week 8, then onto IR: no longer on the weekly report.
+        // Out with a hamstring in week 8, then onto IR from week 9: no longer on the weekly report.
         List<InjuryReport> rows = List.of(row(2026, 2, "Knee", "Out"), row(2026, 8, "Hamstring", "Out"));
 
-        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, true);
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, new InjuryHistory.Reserve(9, 2));
 
         assertEquals(List.of(RECOVERED, ACTIVE), injuries.stream().map(Injury::status).toList());
         assertEquals("Hamstring", injuries.get(1).bodyPart());
@@ -228,7 +234,97 @@ class InjuryHistoryTest {
     void sameRows_offInjuredReserve_areRecovered() {
         List<InjuryReport> rows = List.of(row(2026, 8, "Hamstring", "Out"));
 
-        assertEquals(RECOVERED, InjuryHistory.of(PLAYER_ID, rows, CURRENT, false).get(0).status());
+        assertEquals(RECOVERED, InjuryHistory.of(PLAYER_ID, rows, CURRENT, null).get(0).status());
+    }
+
+    @Test
+    void weeksOnInjuredReserve_countAsGamesMissed_withAWeekOutAndOnReserveCountedOnce() {
+        // Lamar Jackson in 2026: Out with a thumb in week 9, on reserve weeks 9 to 12, bye in 13.
+        InjuryHistory.ReportWeek week13 = new InjuryHistory.ReportWeek(2026, 13);
+        List<InjuryReport> rows = List.of(row(2026, 5, "Ankle", "Out"), row(2026, 6, "Ankle", "Out"),
+            row(2026, 9, "Thumb", "Out"));
+
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, week13, new InjuryHistory.Reserve(9, 4));
+
+        Injury thumb = injuries.get(1);
+        assertEquals("Thumb", thumb.bodyPart());
+        assertEquals(ACTIVE, thumb.status());
+        assertEquals(4, thumb.gamesMissed());
+        assertEquals(RECOVERED, injuries.get(0).status());
+        assertEquals(2, injuries.get(0).gamesMissed());
+    }
+
+    @Test
+    void weeksOutBeforeGoingOnReserve_addToTheWeeksOnIt() {
+        // Out weeks 6 and 7, on reserve from week 8 for 3 weeks.
+        List<InjuryReport> rows = List.of(row(2026, 6, "Knee", "Out"), row(2026, 7, "Knee", "Out"));
+
+        Injury knee = InjuryHistory.of(PLAYER_ID, rows, CURRENT, new InjuryHistory.Reserve(8, 3)).get(0);
+
+        assertEquals(5, knee.gamesMissed());
+    }
+
+    @Test
+    void onReserve_withNoInjuryReportedThisSeason_getsAnUnreportedInjury_andLastSeasonsStaysRecovered() {
+        // Davante Adams in 2026: a hamstring last season, then on reserve from week 7 with no
+        // injury on any report.
+        List<InjuryReport> rows = List.of(row(2025, 10, "Hamstring", "Out"));
+
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, new InjuryHistory.Reserve(7, 4));
+
+        assertEquals(2, injuries.size());
+        assertEquals(RECOVERED, injuries.get(0).status());
+        Injury unreported = injuries.get(1);
+        assertNull(unreported.bodyPart());
+        assertNull(unreported.id());
+        assertEquals(2026, unreported.season());
+        assertEquals(7, unreported.week());
+        assertEquals(4, unreported.gamesMissed());
+        assertEquals(ACTIVE, unreported.status());
+    }
+
+    @Test
+    void onReserve_withNoReportsAtAll_stillGetsTheUnreportedInjury() {
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, List.of(), CURRENT, new InjuryHistory.Reserve(3, 7));
+
+        assertEquals(1, injuries.size());
+        assertEquals(ACTIVE, injuries.get(0).status());
+    }
+
+    @Test
+    void anInjuryHeRecoveredFromWeeksBefore_isntWhatPutHimOnReserve() {
+        // A knee in week 2, then on reserve from week 8.
+        List<InjuryReport> rows = List.of(row(2026, 2, "Knee", "Out"));
+
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, new InjuryHistory.Reserve(8, 3));
+
+        assertEquals(List.of(RECOVERED, ACTIVE), injuries.stream().map(Injury::status).toList());
+        assertNull(injuries.get(1).bodyPart());
+    }
+
+    @Test
+    void onReserveSinceWeek1_withLastSeasonsInjury_keepsThatInjuryActive() {
+        // Torn ACL late last season, on reserve (PUP) from the start of this one.
+        List<InjuryReport> rows = List.of(row(2025, 16, "Knee", "Out"), row(2025, 17, "Knee", "Out"));
+
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, new InjuryHistory.Reserve(1, 9));
+
+        assertEquals(1, injuries.size());
+        assertEquals(ACTIVE, injuries.get(0).status());
+        assertEquals(11, injuries.get(0).gamesMissed());
+    }
+
+    @Test
+    void reportedWhileOnReserve_designatedToReturn_staysTheSameInjury() {
+        // Out week 5, on reserve from 6, back at practice (no game status) in week 10.
+        List<InjuryReport> rows = List.of(row(2026, 5, "Ankle", "Out"), row(2026, 10, "Ankle", null));
+
+        List<Injury> injuries = InjuryHistory.of(PLAYER_ID, rows, CURRENT, new InjuryHistory.Reserve(6, 5));
+
+        assertEquals(1, injuries.size());
+        assertEquals(ACTIVE, injuries.get(0).status());
+        assertEquals("Ankle", injuries.get(0).bodyPart());
+        assertEquals(6, injuries.get(0).gamesMissed());
     }
 
     @Test

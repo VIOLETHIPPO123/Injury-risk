@@ -80,6 +80,21 @@ class NflverseDataLoaderTest {
     }
 
     @Test
+    void irPlayersWithNoReserveStretchYet_runTheAvailabilityJobOnce() {
+        // The first start after upgrading to DEV-113: the new columns are empty.
+        when(playerRepository.count()).thenReturn(2052L);
+        when(workloadRepository.count()).thenReturn(12000L);
+        when(injuryReportRepository.count()).thenReturn(15000L);
+        when(playerRepository.existsByAvailabilityIsNotNull()).thenReturn(true);
+        when(playerRepository.existsByAvailabilityAndReserveSinceWeekIsNull("IR")).thenReturn(true);
+
+        loader.run(null);
+
+        verify(availabilitySyncJob).sync();
+        verify(injuryReportSyncJob, never()).sync();
+    }
+
+    @Test
     void onlyTheInjuryReportTableEmpty_runsOnlyTheInjuryReportSync() {
         // The first start after upgrading to DEV-95.
         when(playerRepository.count()).thenReturn(2052L);

@@ -87,3 +87,20 @@ test("shows the error when the injuries couldn't be loaded", () => {
     screen.getByText("Couldn't load injury history: GET /players/7/injuries failed with status 500"),
   ).toBeInTheDocument();
 });
+
+test("an injury the team never reported (on injured reserve, no body part) reads Not reported", () => {
+  // Davante Adams in 2026: on reserve since week 7, no injury on any report.
+  render(
+    <InjuryHistory
+      injuries={[
+        injury(2026, 7, null, null, 6, "Active"),
+        injury(2025, 10, "Hamstring", null, 1, "Recovered"),
+      ]}
+    />,
+  );
+
+  expect(tableRows()).toEqual([
+    ["2026", "7", "Not reported", "6", "Active"],
+    ["2025", "10", "Hamstring", "1", "Recovered"],
+  ]);
+});

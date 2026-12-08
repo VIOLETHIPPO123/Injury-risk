@@ -1,6 +1,7 @@
 package com.sidelined.backend.service;
 
 import com.sidelined.backend.model.Availability;
+import com.sidelined.backend.model.InjuryHistory;
 import com.sidelined.backend.model.InjuryReport;
 import com.sidelined.backend.model.NflTeam;
 import com.sidelined.backend.model.Player;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,14 +76,88 @@ class AvailabilitySyncJobTest {
         // Out with a knee in week 9, on IR since: no report this week.
         report(nacua, 9, "Knee", "Out");
         rosters.clear();
-        roster(nacua, 12, "RES");
-        roster(nacua, THIS_WEEK, "RES");
+        for (int week = 9; week <= THIS_WEEK; week++) {
+            roster(nacua, week, "RES");
+        }
 
         AvailabilitySyncJob.Result result = job.sync();
 
         assertEquals(Availability.IR, nacua.getAvailability());
         assertEquals("Knee", nacua.getInjury());
         assertEquals(1, result.injuredReserve());
+    }
+
+    @Test
+    void playerWhoseTeamIsOnAByeThisWeek_isStillIR_fromLastWeeksRoster() {
+        // Lamar Jackson, week 13 of 2026: Out with a thumb in week 9, on reserve from week 9 to 12,
+        // and Baltimore had a bye in week 13, so he has no row in the newest week.
+        report(watson, 9, "Thumb", "Out");
+        rosters.removeIf(entry -> entry.gsisId().equals(watson.getGsisId()));
+        roster(watson, 8, "ACT");
+        for (int week = 9; week <= 12; week++) {
+            roster(watson, week, "RES");
+        }
+
+        AvailabilitySyncJob.Result result = job.sync();
+
+        assertEquals(Availability.IR, watson.getAvailability());
+        assertEquals("Thumb", watson.getInjury());
+        assertEquals(new InjuryHistory.Reserve(9, 4), watson.getReserve());
+        assertEquals(1, result.injuredReserve());
+    }
+
+    @Test
+    void playerLastListedTwoWeeksAgo_isntOnARosterAnyMore_soNotIR() {
+        rosters.removeIf(entry -> entry.gsisId().equals(watson.getGsisId()));
+        roster(watson, THIS_WEEK - 2, "RES");
+
+        job.sync();
+
+        assertEquals(Availability.AVAILABLE, watson.getAvailability());
+        assertNull(watson.getReserve());
+    }
+
+    @Test
+    void reserveStretch_countsBackToHisLastActiveWeek_skippingByes() {
+        // Active through week 6, on reserve from week 7, bye in week 11.
+        rosters.clear();
+        for (int week = 1; week <= 13; week++) {
+            if (week != 11) {
+                roster(nacua, week, week < 7 ? "ACT" : "RES");
+            }
+        }
+
+        assertEquals(Map.of(nacua.getGsisId(), new InjuryHistory.Reserve(7, 6)),
+            AvailabilitySyncJob.onReserve(rosters));
+    }
+
+    @Test
+    void irPlayerWithNoInjuryReportedThisSeason_hasNoInjury() {
+        // Davante Adams, 2026: never on a game-status report, on reserve since week 7.
+        rosters.clear();
+        for (int week = 7; week <= THIS_WEEK; week++) {
+            roster(kelce, week, "RES");
+        }
+
+        job.sync();
+
+        assertEquals(Availability.IR, kelce.getAvailability());
+        assertNull(kelce.getInjury());
+    }
+
+    @Test
+    void irPlayer_doesntTakeAnOlderInjuryThisSeason_thatHeRecoveredFrom() {
+        // A knee in week 2, then on reserve from week 8 for something never reported.
+        report(kelce, 2, "Knee", "Out");
+        rosters.clear();
+        for (int week = 8; week <= THIS_WEEK; week++) {
+            roster(kelce, week, "RES");
+        }
+
+        job.sync();
+
+        assertEquals(Availability.IR, kelce.getAvailability());
+        assertNull(kelce.getInjury());
     }
 
     @Test

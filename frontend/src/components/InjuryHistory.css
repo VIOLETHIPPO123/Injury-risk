@@ -27,3 +27,8 @@
 .injury-history-table {
   margin-top: var(--space-3);
 }
+
+.injury-history-unreported {
+  color: var(--text);
+  font-style: italic;
+}
