@@ -9,9 +9,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class InjuryStatusTest {
 
     @Test
-    void theOnlyStatuses_areActiveRecoveringAndRecovered() {
+    void theOnlyStatuses_areActiveRecoveringPlayingThroughAndRecovered() {
         List<String> labels = Arrays.stream(InjuryStatus.values()).map(InjuryStatus::getLabel).toList();
 
-        assertEquals(List.of("Active", "Recovering", "Recovered"), labels);
+        assertEquals(List.of("Active", "Recovering", "Playing through", "Recovered"), labels);
     }
 }

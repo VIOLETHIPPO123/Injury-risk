@@ -13,18 +13,18 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.TreeMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 // Sets every player's availability (see Availability) and the injury behind it:
-//  - IR: his status in the newest week of nflverse's weekly rosters is a reserve list (RES:
+//  - IR: his status in his newest week of nflverse's weekly rosters is a reserve list (RES:
 //    injured reserve, PUP or non-football injury). Players on reserve drop off the weekly injury
-//    report, so the roster is the source of truth for them. The injury shown is his latest
-//    reported one this season.
+//    report, so the roster is the source of truth for them. A team on a bye has no roster that
+//    week, so his newest week may be the one before the newest in the file. The injury shown is
+//    his latest reported one this season, if it is what put him on reserve (InjuryHistory.Reserve).
 //  - OUT, DOUBTFUL, QUESTIONABLE: his game status on the current week's injury report (the latest
 //    week stored). A rest day or personal matter ("Not injury related") doesn't count.
 //  - AVAILABLE: everyone else, including a player who has just come off IR.
@@ -52,7 +52,7 @@ public class AvailabilitySyncJob {
     // One run at a time. Throws NflverseUnavailableException, changing nothing, if the rosters
     // can't be downloaded.
     public synchronized Result sync() {
-        Set<String> onReserve = onReserve(nflverse.latestWeeklyRosters());
+        Map<String, InjuryHistory.Reserve> onReserve = onReserve(nflverse.latestWeeklyRosters());
 
         Optional<InjuryReport> latest = injuryReportRepository.findFirstByOrderBySeasonDescWeekDesc();
         // Each player's current-week report row, and his latest injury this season.
@@ -81,15 +81,20 @@ public class AvailabilitySyncJob {
             }
             Availability availability;
             InjuryReport source;
-            if (player.getGsisId() != null && onReserve.contains(player.getGsisId())) {
+            InjuryHistory.Reserve reserve = player.getGsisId() == null ? null : onReserve.get(player.getGsisId());
+            if (reserve != null) {
                 availability = Availability.IR;
                 source = latestInjury.get(player.getId());
+                if (source != null && !reserve.follows(source.getWeek())) {
+                    // An older injury this season, not the one that put him on reserve.
+                    source = null;
+                }
             } else {
                 source = currentReport.get(player.getId());
                 availability = source == null ? Availability.AVAILABLE : fromGameStatus(source.getGameStatus());
             }
             counts.merge(availability, 1, Integer::sum);
-            if (player.updateAvailability(availability, source == null ? null : source.getPrimaryInjury())) {
+            if (player.updateAvailability(availability, source == null ? null : source.getPrimaryInjury(), reserve)) {
                 changed.add(player);
             }
         }
@@ -102,15 +107,37 @@ public class AvailabilitySyncJob {
         return result;
     }
 
-    // The players (by gsis_id) on a reserve list in the newest week of the rosters.
-    static Set<String> onReserve(List<WeeklyRosterEntry> rosters) {
+    // The players (by gsis_id) on a reserve list in their newest week of the rosters, with how long
+    // they have been on it. A player's newest week counts if it is the newest in the file, or the
+    // week before when his team is on a bye; one older than that (no longer on a roster) doesn't.
+    // The stretch runs back through his weeks on reserve until one that isn't (byes have no row,
+    // so they don't break it). In a week a player is listed twice (traded), he is on reserve
+    // only if both say so.
+    static Map<String, InjuryHistory.Reserve> onReserve(List<WeeklyRosterEntry> rosters) {
         int newest = rosters.stream().mapToInt(WeeklyRosterEntry::week).max().orElse(0);
-        Set<String> reserve = new HashSet<>();
+        Map<String, TreeMap<Integer, Boolean>> weeks = new HashMap<>();
         for (WeeklyRosterEntry entry : rosters) {
-            if (entry.week() == newest && entry.isOnReserve() && !entry.gsisId().isBlank()) {
-                reserve.add(entry.gsisId());
+            if (!entry.gsisId().isBlank()) {
+                weeks.computeIfAbsent(entry.gsisId(), id -> new TreeMap<>())
+                    .merge(entry.week(), entry.isOnReserve(), Boolean::logicalAnd);
             }
         }
+        Map<String, InjuryHistory.Reserve> reserve = new HashMap<>();
+        weeks.forEach((gsisId, byWeek) -> {
+            if (byWeek.lastKey() < newest - 1 || !byWeek.lastEntry().getValue()) {
+                return;
+            }
+            int since = byWeek.lastKey();
+            int count = 0;
+            for (Map.Entry<Integer, Boolean> week : byWeek.descendingMap().entrySet()) {
+                if (!week.getValue()) {
+                    break;
+                }
+                since = week.getKey();
+                count++;
+            }
+            reserve.put(gsisId, new InjuryHistory.Reserve(since, count));
+        });
         return reserve;
     }
 

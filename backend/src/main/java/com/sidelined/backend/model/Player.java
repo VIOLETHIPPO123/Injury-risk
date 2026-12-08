@@ -61,6 +61,15 @@ public class Player {
     @Column(name = "current_injury")
     private String injury;
 
+    // For a player on IR: the week (this season) his current stretch on a reserve list began,
+    // and how many weeks of it his team has played so far. Empty for everyone else. Set by
+    // AvailabilitySyncJob; the injury history counts these weeks as games missed.
+    @Column(name = "reserve_since_week")
+    private Integer reserveSinceWeek;
+
+    @Column(name = "reserve_weeks")
+    private Integer reserveWeeks;
+
     // For JPA.
     protected Player() {
     }
@@ -108,12 +117,21 @@ public class Player {
     // Set by the availability job after each run. The injury is only kept for a player who
     // isn't AVAILABLE. Returns whether anything changed.
     public boolean updateAvailability(Availability availability, String injury) {
+        return updateAvailability(availability, injury, null);
+    }
+
+    // The same, with his stretch on a reserve list, which is only kept for a player on IR.
+    public boolean updateAvailability(Availability availability, String injury, InjuryHistory.Reserve reserve) {
         String keptInjury = availability == Availability.AVAILABLE ? null : injury;
-        if (availability.name().equals(this.availability) && Objects.equals(keptInjury, this.injury)) {
+        InjuryHistory.Reserve keptReserve = availability == Availability.IR ? reserve : null;
+        if (availability.name().equals(this.availability) && Objects.equals(keptInjury, this.injury)
+                && Objects.equals(keptReserve, getReserve())) {
             return false;
         }
         this.availability = availability.name();
         this.injury = keptInjury;
+        this.reserveSinceWeek = keptReserve == null ? null : keptReserve.sinceWeek();
+        this.reserveWeeks = keptReserve == null ? null : keptReserve.weeks();
         return true;
     }
 
@@ -140,4 +158,10 @@ public class Player {
         return availability == null ? Availability.AVAILABLE : Availability.valueOf(availability);
     }
     public String getInjury()       { return injury; }
+    // His current stretch on a reserve list, or null when he isn't on IR (or it isn't known yet).
+    @JsonIgnore
+    public InjuryHistory.Reserve getReserve() {
+        return reserveSinceWeek == null || reserveWeeks == null
+            ? null : new InjuryHistory.Reserve(reserveSinceWeek, reserveWeeks);
+    }
 }

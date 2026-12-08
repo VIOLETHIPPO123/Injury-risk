@@ -6,6 +6,8 @@ import "./InjuryHistory.css";
 // summary line above that warns about any body part injured more than once.
 // `injuries` is null while loading; `error` is a message when the request failed. The injuries
 // come from the NFL's weekly injury reports, which give no type ("Strain"), so there's no Type column.
+// A player can go on injured reserve without his team ever reporting the injury; that one comes
+// with no body part and reads "Not reported".
 // `children` go at the bottom, e.g. which week's report the data is from.
 function InjuryHistory({ injuries, error, children }) {
   const repeats = injuries ? repeatedInjuries(injuries) : [];
@@ -44,7 +46,9 @@ function InjuryHistory({ injuries, error, children }) {
               <tr key={i}>
                 <td>{injury.season}</td>
                 <td>{injury.week}</td>
-                <td>{injury.bodyPart}</td>
+                <td>
+                  {injury.bodyPart ?? <span className="injury-history-unreported">Not reported</span>}
+                </td>
                 <td>{injury.gamesMissed}</td>
                 <td>{injury.status}</td>
               </tr>

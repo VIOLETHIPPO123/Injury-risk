@@ -19,4 +19,8 @@ public interface JpaPlayerRepository extends JpaRepository<Player, Long>, Player
 
     // Whether the availability job has run: until then no player has an availability.
     boolean existsByAvailabilityIsNotNull();
+
+    // Whether a player is on IR without his stretch on reserve recorded: true once after the
+    // columns for it were added, until the availability job runs again.
+    boolean existsByAvailabilityAndReserveSinceWeekIsNull(String availability);
 }

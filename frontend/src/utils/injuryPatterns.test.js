@@ -50,6 +50,17 @@ describe("repeatedInjuries", () => {
   });
 });
 
+describe("repeatedInjuries with unreported injuries", () => {
+  it("leaves out injuries with no body part, so two unreported ones aren't a repeat", () => {
+    const injuries = [
+      { season: 2026, week: 7, bodyPart: null },
+      { season: 2025, week: 3, bodyPart: null },
+    ];
+
+    expect(repeatedInjuries(injuries)).toEqual([]);
+  });
+});
+
 describe("describeRepeat", () => {
   it("reads like the ticket's example", () => {
     expect(describeRepeat({ bodyPart: "Hamstring", count: 2, seasons: 2 })).toBe("2 hamstring injuries in 2 seasons.");

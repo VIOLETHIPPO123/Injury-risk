@@ -1,5 +1,6 @@
 package com.sidelined.backend.config;
 
+import com.sidelined.backend.model.Availability;
 import com.sidelined.backend.repository.InjuryReportRepository;
 import com.sidelined.backend.repository.JpaPlayerRepository;
 import com.sidelined.backend.repository.JpaWorkloadRepository;
@@ -72,7 +73,8 @@ public class NflverseDataLoader implements ApplicationRunner {
                 log.error("Couldn't load injury reports from nflverse at startup; the table is still empty", e);
             }
         }
-        if (!playerRepository.existsByAvailabilityIsNotNull()) {
+        if (!playerRepository.existsByAvailabilityIsNotNull()
+                || playerRepository.existsByAvailabilityAndReserveSinceWeekIsNull(Availability.IR.name())) {
             try {
                 availabilitySyncJob.sync();
             } catch (RuntimeException e) {

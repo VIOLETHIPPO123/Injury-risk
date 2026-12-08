@@ -5,12 +5,13 @@ import com.sidelined.backend.model.Injury;
 import com.sidelined.backend.model.InjuryHistory;
 import com.sidelined.backend.model.InjuryReport;
 import com.sidelined.backend.model.InjuryStatus;
+import com.sidelined.backend.model.Player;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 
 // Injuries worked out, on each request, from the player's rows in injury_reports (filled daily
 // by InjuryReportSyncJob). The rules are in InjuryHistory. Whether the player is on injured
-// reserve comes from his availability (AvailabilitySyncJob).
+// reserve, and since when, comes from the player (AvailabilitySyncJob).
 @Repository
 public class ReportedInjuryRepository implements InjuryRepository {
 
@@ -25,17 +26,16 @@ public class ReportedInjuryRepository implements InjuryRepository {
 
     @Override
     public List<Injury> findByPlayerId(Long playerId) {
+        // A player on IR with no reports at all still gets his unreported injury.
         List<InjuryReport> reports = injuryReportRepository.findByPlayer_Id(playerId);
-        if (reports.isEmpty()) {
-            return List.of();
-        }
         InjuryHistory.ReportWeek current = injuryReportRepository.findFirstByOrderBySeasonDescWeekDesc()
             .map(latest -> new InjuryHistory.ReportWeek(latest.getSeason(), latest.getWeek()))
             .orElse(null);
-        boolean onReserve = playerRepository.findById(playerId)
-            .map(player -> player.getAvailability() == Availability.IR)
-            .orElse(false);
-        return InjuryHistory.of(playerId, reports, current, onReserve);
+        InjuryHistory.Reserve reserve = playerRepository.findById(playerId)
+            .filter(player -> player.getAvailability() == Availability.IR)
+            .map(Player::getReserve)
+            .orElse(null);
+        return InjuryHistory.of(playerId, reports, current, reserve);
     }
 
     @Override

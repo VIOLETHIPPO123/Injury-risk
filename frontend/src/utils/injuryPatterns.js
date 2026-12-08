@@ -6,10 +6,12 @@ const seasonCount = (injuries) => new Set(injuries.map((i) => i.season)).size;
 
 // Body parts injured REPEAT_THRESHOLD or more times, matched ignoring case. Each comes with
 // how many times and across how many seasons. Most frequent first; ties keep the order the
-// body parts first appear in (newest first, as the API sends them).
+// body parts first appear in (newest first, as the API sends them). An injury with no body
+// part (never reported) can't repeat anything, so it's left out.
 export function repeatedInjuries(injuries) {
   const byPart = new Map();
   for (const injury of injuries) {
+    if (!injury.bodyPart) continue;
     const key = injury.bodyPart.toLowerCase();
     if (!byPart.has(key)) byPart.set(key, { bodyPart: injury.bodyPart, injuries: [] });
     byPart.get(key).injuries.push(injury);
